@@ -1138,6 +1138,7 @@
   </div>
 
   <div class="quick-btns-row">
+    <select id="monthSelect" class="btn-pill month-select" aria-label="Select month"><option value="all">All 2027</option><option value="01">Jan 2027</option><option value="02">Feb 2027</option><option value="03">Mar 2027</option><option value="04">Apr 2027</option><option value="05">May 2027</option><option value="06">Jun 2027</option><option value="07">Jul 2027</option><option value="08">Aug 2027</option><option value="09">Sep 2027</option><option value="10">Oct 2027</option><option value="11">Nov 2027</option><option value="12">Dec 2027</option></select>
     <button class="btn-pill" onclick="toggleNextBox()">Next Sunday</button>
     <button class="btn-pill amber" id="specialToggleBtn" onclick="toggleSpecialOnly()">Special Days</button>
     <button class="btn-pill menu-btn" onclick="openDrawer()" aria-label="Open Menu">&#9776; Menu</button>
@@ -1300,7 +1301,7 @@
   <section id="tab-cover" class="tab-view">
     <div class="info-card" style="text-align:center;">
       <div style="font-size:0.88rem; color:#475569; font-weight:700; margin-bottom:8px;">
-        Gen. Secy: 6815295501 &nbsp;|&nbsp; Timolmar: 8895019957
+        Gen. Secy: 6815295501<br/>Timolmar: 8895019957
       </div>
       <h2 style="margin:6px 0; font-size:1.4rem;">ADIARAN A DANARDI OL</h2>
       <div style="font-weight:700; color:#0369a1; margin-bottom:6px;">
@@ -2711,5 +2712,147 @@ window.addEventListener("load", function() {
   apply();
 })();
 </script>
+<style>
+  .song-tools{flex-wrap:nowrap!important;gap:4px!important}
+  .song-tools button{flex:1 1 auto;min-width:0;min-height:34px!important;padding:6px 3px!important;font-size:.68rem!important;line-height:1.1;white-space:nowrap;border-radius:7px!important}
+  @media(max-width:340px){.song-tools button{font-size:.6rem!important;padding:6px 2px!important}}
+</style>
+<style>
+  .month-bar-wrap{position:fixed!important;top:auto!important;bottom:0;left:0;right:0;transform:none!important;visibility:visible!important;z-index:250;border-top:1px solid #ddd6fe!important;border-bottom:0!important;box-shadow:0 -4px 14px rgba(0,0,0,.12);padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))!important}
+  #tab-readings{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
+</style>
+<style>
+  #readingsList .sub-box .txt-h,#readingsList .sub-box .txt-pr,#readingsList .sub-box .txt-th{display:none}
+  #readingsList .sub-box.sub-open .txt-h,#readingsList .sub-box.sub-open .txt-pr,#readingsList .sub-box.sub-open .txt-th{display:block}
+  #readingsList .sub-box .ref-line{cursor:pointer;margin-bottom:0;padding-right:22px;position:relative;min-height:32px}
+  #readingsList .sub-box.sub-open .ref-line{margin-bottom:5px}
+  #readingsList .sub-box .ref-line::after{content:"\25BC";position:absolute;right:0;top:4px;font-size:.8rem;color:#64748b;transition:transform .2s}
+  #readingsList .sub-box.sub-open .ref-line::after{transform:rotate(180deg)}
+</style>
+<script>
+(function () {
+  const list = document.getElementById("readingsList");
+  const subs = open => list.querySelectorAll(".sub-box").forEach(b => b.classList.toggle("sub-open", open));
+
+  list.addEventListener("click", e => {
+    const line = e.target.closest(".ref-line");
+    if (line) line.parentElement.classList.toggle("sub-open");
+  });
+
+  const baseRender = window.renderList;
+  window.renderList = function (data, query) {
+    baseRender(data, query);
+    if (query || allExpanded || selectedRoyong !== "all") subs(true);
+  };
+
+  window.toggleExpandAll = function () {
+    allExpanded = !allExpanded;
+    document.getElementById("expandAllBtn").textContent = allExpanded ? "Collapse All" : "Expand All";
+    list.querySelectorAll(".r-card").forEach(c => c.classList.toggle("open", allExpanded));
+    subs(allExpanded);
+  };
+})();
+</script>
+<style>
+  #monthBarWrap{background:#0f172a!important;background-image:none!important;border-top:3px solid #f59e0b!important;box-shadow:0 -6px 18px rgba(0,0,0,.35)!important}
+  #monthBarWrap .m-chip:not(.active),#monthBarWrap .r-chip:not(.active){background:#1e293b;color:#e2e8f0;border:1.5px solid #334155;box-shadow:none}
+  #monthBarWrap .m-chip.active{background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff;border-color:#a78bfa}
+  #monthBarWrap .r-chip.active:not(.p):not(.b):not(.t){background:#fcd34d;color:#0f172a;border-color:#fcd34d}
+  #monthBarWrap .r-chip.p.active{background:#0284c7}#monthBarWrap .r-chip.b.active{background:#10b981}#monthBarWrap .r-chip.t.active{background:#8b5cf6}
+  #monthBarWrap .r-chip.p.active,#monthBarWrap .r-chip.b.active,#monthBarWrap .r-chip.t.active{color:#fff;border-color:transparent}
+</style>
+<style>
+  html{scrollbar-width:none}
+  html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
+  #sbar{position:fixed;right:0;top:0;width:26px;height:48px;z-index:400;opacity:0;transition:opacity .35s;touch-action:none;pointer-events:none}
+  #sbar::before{content:"";position:absolute;right:4px;top:0;bottom:0;width:6px;border-radius:6px;background:linear-gradient(180deg,#6366f1,#a855f7 50%,#ec4899);box-shadow:0 0 8px rgba(168,85,247,.55);transition:width .15s}
+  #sbar.show{opacity:.72}
+  #sbar.drag{opacity:.95;pointer-events:auto}
+  #sbar.drag::before{width:10px}
+  #sbar.show{pointer-events:auto}
+</style>
+<script>
+(function () {
+  const bar = document.createElement("div");
+  bar.id = "sbar";
+  document.body.appendChild(bar);
+  const root = document.documentElement;
+  const GAP = 10;
+  let timer, dragging = false, startY = 0, startScroll = 0;
+
+  const geom = () => {
+    const view = window.innerHeight, total = root.scrollHeight;
+    const head = document.querySelector(".app-header").getBoundingClientRect();
+    const foot = document.getElementById("monthBarWrap").getBoundingClientRect();
+    const top = Math.max(0, head.bottom) + GAP;
+    const bottom = (foot.height > 0 && foot.top < view ? foot.top : view) - GAP;
+    const track = Math.max(60, bottom - top);
+    const h = Math.min(track, Math.max(48, track * view / total));
+    return { view, total, top, track, h, max: total - view, free: track - h };
+  };
+  function place() {
+    const g = geom();
+    if (g.max <= 0) { bar.classList.remove("show"); return false; }
+    bar.style.height = g.h + "px";
+    bar.style.top = g.top + (window.scrollY / g.max) * g.free + "px";
+    return true;
+  }
+  function flash() {
+    if (!place()) return;
+    bar.classList.add("show");
+    clearTimeout(timer);
+    if (!dragging) timer = setTimeout(() => bar.classList.remove("show"), 900);
+  }
+
+  window.addEventListener("scroll", flash, { passive: true });
+  window.addEventListener("resize", place);
+
+  bar.addEventListener("pointerdown", e => {
+    dragging = true; startY = e.clientY; startScroll = window.scrollY;
+    bar.classList.add("drag"); bar.setPointerCapture(e.pointerId);
+    clearTimeout(timer); e.preventDefault();
+  });
+  bar.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const g = geom();
+    window.scrollTo(0, startScroll + (e.clientY - startY) * g.max / g.free);
+  });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false; bar.classList.remove("drag");
+    timer = setTimeout(() => bar.classList.remove("show"), 900);
+  };
+  bar.addEventListener("pointerup", end);
+  bar.addEventListener("pointercancel", end);
+})();
+</script>
+<style>
+  #monthChips{display:none!important}
+  #tab-readings{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
+  .month-select{flex:1 1 0;min-width:0;background:#0d9488;color:#fff;border:0;border-radius:8px;padding:6px 4px;font-size:.78rem;font-weight:700;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none}
+  .quick-btns-row .month-select{background:#0d9488 !important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='white'/%3E%3C/svg%3E") !important;background-repeat:no-repeat !important;background-position:right 5px center !important;padding-right:22px !important;padding-left:2px !important}
+  .month-select option{color:#0f172a;background:#fff}
+  .quick-btns-row .btn-pill{padding-left:4px;padding-right:4px}
+</style>
+<script>
+(function () {
+  const sel = document.getElementById("monthSelect");
+  sel.onchange = () => selectMonth(sel.value, document.querySelector('.m-chip[data-m="' + sel.value + '"]'));
+  const base = window.applyFilters;
+  window.applyFilters = function () { sel.value = selectedMonth; base(); };
+})();
+</script>
+<style>
+  #tab-cover .info-card{padding:18px 14px;line-height:1.55}
+  #tab-cover .info-card>div,#tab-cover h2{text-wrap:balance}
+  #tab-cover h2{line-height:1.2}
+  #tab-cover .owner-row{gap:10px}
+  #tab-cover .owner-row span{flex:0 0 82px;width:auto!important}
+  #tab-cover .owner-row input{flex:1 1 0;min-width:0;box-sizing:border-box}
+  #monthBarWrap{padding-top:5px!important;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))!important}
+  #monthBarWrap .royong-filter-bar{margin:0!important;padding:0!important}
+  #monthBarWrap .r-chip{padding:5px 11px!important}
+  #tab-readings{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))!important}
+</style>
 </body>
 </html>

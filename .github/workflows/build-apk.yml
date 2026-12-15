@@ -30,6 +30,22 @@ jobs:
           npx cap init "Danardi Ol" com.apofficial.danardiol --web-dir=www
           npx cap add android
 
+      - name: App icon and splash
+        run: |
+          RES=android/app/src/main/res
+          for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+            IFS=: read name size full <<< "$d"
+            dir=$RES/mipmap-$name
+            convert icon.png -resize ${size}x${size} $dir/ic_launcher.png
+            convert icon.png -resize ${size}x${size} $dir/ic_launcher_round.png
+            convert icon.png -resize $((full*2/3))x$((full*2/3)) -background none -gravity center -extent ${full}x${full} $dir/ic_launcher_foreground.png
+          done
+          sed -i 's/#FFFFFF/#0F172A/I' $RES/values/ic_launcher_background.xml
+          find $RES -name splash.png | while read f; do
+            wh=$(identify -format "%wx%h" "$f")
+            convert -size $wh xc:'#0f172a' \( icon.png -resize 320x320 \) -gravity center -composite "$f"
+          done
+
       - name: Build APK
         run: |
           cd android

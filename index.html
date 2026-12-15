@@ -4,12 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Danardi Ol 2027 &amp; Saura Kaninkinan (Songs)</title>
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="icon.svg" />
-
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -1144,14 +1138,14 @@
   </div>
 
   <div class="quick-btns-row">
-    <button class="btn-pill" onclick="jumpToNextSunday()">Next Sunday</button>
+    <button class="btn-pill" onclick="toggleNextBox()">Next Sunday</button>
     <button class="btn-pill amber" id="specialToggleBtn" onclick="toggleSpecialOnly()">Special Days</button>
     <button class="btn-pill menu-btn" onclick="openDrawer()" aria-label="Open Menu">&#9776; Menu</button>
   </div>
 
   <div class="search-row">
     <div class="search-wrap">
-      <input type="text" id="searchInput" placeholder="Search Date, Song, Lyrics..." oninput="onSearchInput()" />
+      <input type="text" id="searchInput" placeholder="Search..." oninput="onSearchInput()" />
       <button class="clear-btn" id="clearBtn" onclick="clearSearch()">×</button>
     </div>
     <select id="jumpDateSelect" class="inline-date-select" aria-label="Jump to Date" onchange="jumpToSelectedDate(this.value)">
@@ -2487,7 +2481,9 @@ function applySongFilters() {
   const q = document.getElementById("searchInput").value.toLowerCase().trim();
   const favs = getFavSongs();
 
+  const num = /^\d+$/.test(q) ? Number(q) : null;
   const filtered = sauraSongsData.filter(s => {
+    if (num !== null) return Number((s.title.match(/\d+/) || [])[0]) === num;
     if (selectedSongCat === "fav" && !favs.includes(s.id)) return false;
     if (selectedSongCat !== "all" && selectedSongCat !== "fav" && s.cat !== selectedSongCat) return false;
     if (!q) return true;
@@ -2613,15 +2609,107 @@ window.addEventListener("load", function() {
   setTimeout(hideSplashScreen, 2300);
 });
 
+</script>
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function() {
-    navigator.serviceWorker.register("./sw.js").catch(function(err) {
-      console.log("SW registration skipped:", err);
+<style>
+  #nextBox{margin:12px;padding:14px;border:2px solid #7c3aed;border-radius:12px;background:#f5f3ff;color:#0f172a}
+  #nextBox h2{margin:0 0 6px;font-size:1.1rem}
+  #nextBox p{margin:8px 0 0}
+  .wa-btn{min-height:40px;padding:8px 14px;border:0;border-radius:8px;background:#047857;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  #nextBox .wa-btn{width:100%;margin-top:10px}
+</style>
+<script>
+(function () {
+  const send = text => window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+  const tag = i => i.type === "-" ? "" : i.type + " ";
+  const readingText = e => [`${e.date} ${e.occasion || e.no}`,
+    ...e.items.map(i => `${tag(i)}${i.ref}\n${i.pr}\n${i.h}`)].join("\n\n");
+  function button(fn) {
+    const b = document.createElement("button");
+    b.className = "wa-btn"; b.textContent = "WhatsApp Share"; b.onclick = fn; return b;
+  }
+
+  function place(box, btn) {
+    const min = [...box.querySelectorAll("button")].find(x => x.textContent.includes("Minimize"));
+    if (min) { btn.textContent = "Share"; btn.setAttribute("aria-label", "WhatsApp Share"); min.after(btn); }
+    else box.appendChild(btn);
+  }
+
+  function addButtons() {
+    document.querySelectorAll(".r-card").forEach(c => {
+      const entry = readingsData.find(e => e.date === c.dataset.date);
+      const body = c.querySelector(".r-body");
+      if (entry && body && !body.querySelector(".wa-btn")) place(body, button(() => send(readingText(entry))));
     });
-  });
-}
+    document.querySelectorAll(".song-card").forEach(c => {
+      const tools = c.querySelector(".song-tools");
+      if (tools && !tools.querySelector(".wa-btn")) place(tools, button(() =>
+        send(c.querySelector(".song-badge").textContent + "\n\n" + c.querySelector(".song-lyrics").innerText.trim())));
+    });
+  }
 
+  function nextSunday() {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const entry = readingsData.find(e => {
+      const [d, m, y] = e.date.split(".").map(Number);
+      const date = new Date(y, m - 1, d);
+      return date >= today && date.getDay() === 0;
+    });
+    if (!entry) return;
+    const box = document.createElement("section");
+    box.id = "nextBox";
+    box.hidden = true;
+    box.innerHTML = `<h2>Next Sunday: ${entry.date}</h2>` +
+      entry.items.map(i => `<p><b>${tag(i)}${i.ref}</b><br>${i.pr}<br>${i.h}</p>`).join("");
+    box.appendChild(button(() => send(readingText(entry))));
+    document.getElementById("tab-readings").prepend(box);
+  }
+
+  nextSunday();
+  window.toggleNextBox = () => {
+    const box = document.getElementById("nextBox");
+    if (!box) return;
+    const other = activeTabName !== "readings";
+    if (other) switchTab("readings", document.getElementById("tabBtnReadings"));
+    box.hidden = other ? false : !box.hidden;
+    if (!box.hidden) window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  new MutationObserver(addButtons).observe(document.body, { childList: true, subtree: true });
+  addButtons();
+})();
+</script>
+
+<style>
+  .app-header{transition:top .2s}
+  .month-bar-wrap{transition:top .2s,transform .2s,visibility .2s}
+</style>
+<script>
+(function () {
+  const head = document.querySelector(".app-header");
+  const nav = head.querySelector(".nav-tabs");
+  const month = document.getElementById("monthBarWrap");
+  const royong = document.querySelector(".r-chip").parentElement;
+  royong.style.margin = "7px 0 0";
+  month.appendChild(royong);
+  let last = window.scrollY, down = false;
+  function apply() {
+    const hide = down ? nav.offsetTop - 3 : 0;
+    head.style.top = -hide + "px";
+    const monthRow = down ? royong.getBoundingClientRect().top - month.getBoundingClientRect().top - 7 : 0;
+    month.style.top = head.offsetHeight - hide - monthRow + "px";
+    document.body.classList.toggle("scroll-down", down);
+  }
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY;
+    if (Math.abs(y - last) < 8) return;
+    down = y > last && y > 200;
+    last = y;
+    apply();
+  }, { passive: true });
+  window.addEventListener("resize", apply);
+  document.getElementById("searchInput").addEventListener("focus", () => { down = false; apply(); });
+  apply();
+})();
 </script>
 </body>
 </html>

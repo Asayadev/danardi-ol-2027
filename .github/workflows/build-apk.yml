@@ -1,46 +1,42 @@
-name: Build Offline Android APK
+name: Build APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: 22
 
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
-          java-version: '21'
+          distribution: temurin
+          java-version: 21
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 34
-          build-tools: 34.0.0
-
-      - name: Install Cordova and Build Android APK
+      - name: Create Android project
         run: |
-          npm install -g cordova
-          cordova create app_build com.asayadev.danardiol2027 "Danardi Ol 2027"
-          rm -rf app_build/www/*
-          cp index.html manifest.json sw.js icon.svg app_build/www/
-          cd app_build
-          cordova platform add android
-          cordova build android --debug
+          mkdir www
+          cp index.html www/index.html
+          npm init -y
+          npm install @capacitor/core@8 @capacitor/android@8
+          npm install -D @capacitor/cli@8
+          npx cap init "Danardi Ol" com.apofficial.danardiol --web-dir=www
+          npx cap add android
 
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v6
         with:
-          name: Danardi-Ol-2027-APK
-          path: app_build/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          name: Danardi-Ol-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk

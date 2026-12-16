@@ -2704,13 +2704,7 @@ window.addEventListener("load", function() {
     month.style.top = head.offsetHeight - hide - monthRow + "px";
     document.body.classList.toggle("scroll-down", down);
   }
-  window.addEventListener("scroll", () => {
-    const y = window.scrollY;
-    if (Math.abs(y - last) < 8) return;
-    down = y > last && y > 200;
-    last = y;
-    apply();
-  }, { passive: true });
+  // header hamesha dikhta hai (scroll par hide nahi hota)
   window.addEventListener("resize", apply);
   document.getElementById("searchInput").addEventListener("focus", () => { down = false; apply(); });
   apply();

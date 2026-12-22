@@ -1116,7 +1116,18 @@
       100% { width: 100%; }
     }
 
-  </style>
+  
+#liveFloatBanner{
+  position:fixed;left:10px;right:10px;bottom:64px;z-index:350;
+  display:none;align-items:center;justify-content:space-between;gap:10px;
+  background:#0f172a;color:#fff;border:2px solid #38bdf8;border-radius:12px;
+  padding:9px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:.85rem;
+}
+#liveFloatBanner button{
+  background:#0284c7;color:#fff;border:0;border-radius:7px;padding:6px 10px;font-weight:700;cursor:pointer;
+}
+
+</style>
 </head>
 <body>
 
@@ -1163,6 +1174,7 @@
     <button class="tab-btn" id="tabBtnSongs" onclick="switchTab('songs', this)">Songs (349)</button>
     <button class="tab-btn" id="tabBtnHolidays" onclick="switchTab('holidays', this)">Abdur Dinnanji</button>
     <button class="tab-btn" id="tabBtnSchedule" onclick="switchTab('schedule', this)">Royong Time</button>
+    <button class="tab-btn" id="tabBtnLive" onclick="switchTab('live', this)">Live Room</button>
     <button class="tab-btn" id="tabBtnCover" onclick="switchTab('cover', this)">Cover</button>
   </nav>
 </header>
@@ -1208,11 +1220,13 @@
   <section id="tab-songs" class="tab-view">
     <div class="song-filter-bar" id="songCatBar">
       <button class="s-chip active" data-sc="all" onclick="selectSongCat('all', this)">All (349)</button>
+      <button class="s-chip" data-sc="new" onclick="selectSongCat('new', this)">&#127381; New Songs</button>
       <button class="s-chip" data-sc="Songs" onclick="selectSongCat('Songs', this)">Songs (001–291)</button>
       <button class="s-chip" data-sc="Sanenken" onclick="selectSongCat('Sanenken', this)">Sanenken (Psalms)</button>
       <button class="s-chip" data-sc="Special" onclick="selectSongCat('Special', this)">Special / Choruses</button>
       <button class="s-chip" data-sc="fav" onclick="selectSongCat('fav', this)">&#9829; Favorites</button>
     </div>
+    <div class="song-alpha-bar" id="songAlphaBar" aria-label="Filter songs by A to Z"></div>
     <div class="status-bar">
       <span id="songResultCount">Total: 349 song(s)</span>
       <div style="display:flex; gap:6px;">
@@ -1323,6 +1337,47 @@
         <div class="owner-row"><span style="width:90px;">Ahiman:</span><input type="text" id="f_ahiman" oninput="saveOwner()" placeholder="Apna naam likhein..." /></div>
         <div class="owner-row"><span style="width:90px;">Ranukkun:</span><input type="text" id="f_ranukkun" oninput="saveOwner()" placeholder="Mandali ka naam..." /></div>
         <div class="owner-row"><span style="width:90px;">Pallin:</span><input type="text" id="f_pallin" oninput="saveOwner()" placeholder="Gaon ka naam..." /></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- LIVE CHURCH ROOM TAB -->
+  <section id="tab-live" class="tab-view">
+    <div class="info-card" style="border-left:5px solid #0284c7;">
+      <div class="sec-title" style="background:linear-gradient(135deg,#0f172a,#0284c7);">LIVE CHURCH ROOM</div>
+
+      <div style="display:grid;gap:8px;margin-bottom:12px;">
+        <input id="liveNameInput" type="text" placeholder="Apna naam (e.g. Pastor / Member)"
+          style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:.95rem;" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="liveRoomInput" type="text" placeholder="Room Code (e.g. SERANGO27)"
+            style="flex:1;min-width:140px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:.95rem;text-transform:uppercase;" />
+          <button class="btn-pill" style="flex:0 0 auto;padding:9px 14px;" onclick="window.danardiLive && window.danardiLive.createRoom()">Create</button>
+          <button class="btn-pill amber" style="flex:0 0 auto;padding:9px 14px;" onclick="window.danardiLive && window.danardiLive.joinRoom()">Join</button>
+        </div>
+        <div id="liveStatusBar" style="font-size:.84rem;font-weight:700;color:#475569;">Not connected</div>
+        <div id="liveMembersBox" style="padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:.86rem;">
+          Joined: 0
+        </div>
+      </div>
+
+      <div id="speakerControls" style="display:none;padding:12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;margin-bottom:12px;">
+        <div style="font-weight:800;color:#b45309;margin-bottom:8px;">Speaker Controls (Only Host Can Push)</div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <input id="liveVerseInput" type="text" placeholder="Verse / Song (e.g. Jon 1:3 or Song No.005)"
+            style="flex:1;min-width:160px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;" />
+          <button class="btn-pill" style="flex:0 0 auto;padding:8px 14px;background:#047857!important;" onclick="window.danardiLive && window.danardiLive.pushVerse()">Push Live</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <select id="liveReadingPicker" style="flex:1;min-width:160px;padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:.82rem;"></select>
+          <button class="toggle-all-btn" onclick="window.danardiLive && window.danardiLive.pushSelectedReading()">Push Reading</button>
+        </div>
+      </div>
+
+      <div id="liveStageBox" style="padding:14px;background:#f0f9ff;border:2px solid #0284c7;border-radius:10px;">
+        <div style="font-size:.78rem;font-weight:800;color:#0369a1;text-transform:uppercase;">Active Room Verse</div>
+        <div id="liveStageContent" style="margin-top:6px;color:#334155;">Room join karein ya create karein.</div>
       </div>
     </div>
   </section>
@@ -2475,8 +2530,41 @@ function changeSongFont(delta) {
   });
 }
 
+let selectedSongAlpha = "all";
+
+function getSongFirstLetter(song) {
+  const firstLine = ((song && song.lyrics) ? song.lyrics.split("\n")[0] : "").trim();
+  const cleaned = firstLine.replace(/^(?:[lI]?\d+[\.\)\-\s]+|[•\-\*\s]+)/, "").trim();
+  const m = cleaned.match(/[A-Za-z]/);
+  return m ? m[0].toUpperCase() : "#";
+}
+
+function renderSongAlphaBar(baseList) {
+  const bar = document.getElementById("songAlphaBar");
+  if (!bar) return;
+  const counts = {};
+  baseList.forEach(s => {
+    const ch = getSongFirstLetter(s);
+    counts[ch] = (counts[ch] || 0) + 1;
+  });
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  let htmlStr = `<button type="button" class="a-chip${selectedSongAlpha === "all" ? " active" : ""}" onclick="selectSongAlpha('all')">All</button>`;
+  letters.forEach(ch => {
+    const has = Boolean(counts[ch]);
+    const cls = "a-chip" + (selectedSongAlpha === ch ? " active" : "") + (!has ? " empty" : "");
+    htmlStr += `<button type="button" class="${cls}" ${!has ? "disabled" : ""} onclick="selectSongAlpha('${ch}')" title="${counts[ch] || 0} song(s)">${ch}</button>`;
+  });
+  bar.innerHTML = htmlStr;
+}
+
+function selectSongAlpha(ch) {
+  selectedSongAlpha = (selectedSongAlpha === ch && ch !== "all") ? "all" : ch;
+  applySongFilters();
+}
+
 function selectSongCat(cat, btn) {
   selectedSongCat = cat;
+  selectedSongAlpha = "all";
   document.querySelectorAll(".s-chip").forEach(c => c.classList.remove("active"));
   btn.classList.add("active");
   applySongFilters();
@@ -2487,15 +2575,26 @@ function applySongFilters() {
   const favs = getFavSongs();
 
   const num = /^\d+$/.test(q) ? Number(q) : null;
-  const filtered = sauraSongsData.filter(s => {
-    if (num !== null) return Number((s.title.match(/\d+/) || [])[0]) === num;
+  const catBase = sauraSongsData.filter(s => {
     if (selectedSongCat === "fav" && !favs.includes(s.id)) return false;
-    if (selectedSongCat !== "all" && selectedSongCat !== "fav" && s.cat !== selectedSongCat) return false;
+    if (selectedSongCat === "new") return s.id >= 100000;
+    if (selectedSongCat !== "all" && selectedSongCat !== "fav" && selectedSongCat !== "new" && s.cat !== selectedSongCat) return false;
+    return true;
+  });
+  renderSongAlphaBar(catBase);
+
+  const filtered = (num !== null ? sauraSongsData : catBase).filter(s => {
+    if (num !== null) return Number((s.title.match(/\d+/) || [])[0]) === num;
+    if (selectedSongAlpha !== "all" && getSongFirstLetter(s) !== selectedSongAlpha) return false;
     if (!q) return true;
     return (`${s.title} ${s.lyrics}`).toLowerCase().includes(q);
   });
 
   renderSongsList(filtered, q, favs);
+  const countEl = document.getElementById("songResultCount");
+  if (countEl && selectedSongAlpha !== "all" && num === null) {
+    countEl.textContent = `Showing: ${filtered.length} song(s) • Letter "${selectedSongAlpha}"`;
+  }
 }
 
 function renderSongsList(listData, query, favs) {
@@ -2853,5 +2952,1185 @@ window.addEventListener("load", function() {
   #tab-readings{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))!important}
 </style>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+<style>
+  .btn-push-live {
+    display: none;
+    background: linear-gradient(135deg, #0284c7, #2563eb) !important;
+    color: #fff !important;
+    border: 0;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: .78rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  body.is-live-host .btn-push-live { display: inline-block; }
+  #liveStageBox.stage-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 950 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    overflow-y: auto !important;
+    background: #f0f9ff !important;
+    padding: 14px !important;
+    border: 0 !important;
+  }
+  .live-auto-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .live-auto-join {
+    background: #0284c7;
+    color: #fff;
+    border: 0;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: .78rem;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .auth-tab-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .auth-tab-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #f1f5f9;
+    color: #334155;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: .82rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .song-alpha-bar {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: 10px;
+    padding: 4px 2px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+  }
+  .song-alpha-bar::-webkit-scrollbar { display: none; }
+  .a-chip {
+    flex: 0 0 auto;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: .8rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .a-chip.active {
+    background: linear-gradient(135deg, #0284c7, #7c3aed);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 2px 6px rgba(124, 58, 237, .35);
+  }
+  .a-chip.empty {
+    opacity: .35;
+    cursor: not-allowed;
+  }
+
+  .auth-tab-btn.active {
+    background: #0f172a;
+    color: #fff;
+    border-color: #0f172a;
+  }
+</style>
+<script>
+/* ===== Upgraded Live Room v6: Guest Join + WhatsApp Invite Link + Direct Push from Songs/Readings + Auto Active Rooms + Fullscreen & Verse Alert ===== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDT1Gl3Z_mLFaY6i0e01TKX3YUtVrplew8",
+  authDomain: "my-hellping.firebaseapp.com",
+  databaseURL: "https://my-hellping-default-rtdb.firebaseio.com",
+  projectId: "my-hellping",
+  storageBucket: "my-hellping.firebasestorage.app",
+  messagingSenderId: "537498438505",
+  appId: "1:537498438505:web:204dc1653c612edc75cbf8"
+};
+
+(function () {
+  const $ = id => document.getElementById(id);
+  const card = document.querySelector("#tab-live .info-card");
+  const title = card.querySelector(".sec-title");
+  const parts = [...card.children].filter(el => el !== title);
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  };
+  const inputCss = "padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:.95rem;";
+
+  // Check URL invite param (?room=CODE)
+  let pendingInviteRoom = "";
+  try {
+    const pRoom = new URLSearchParams(window.location.search).get("room");
+    if (pRoom) {
+      pendingInviteRoom = pRoom.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (pendingInviteRoom.length >= 4) {
+        $("liveRoomInput").value = pendingInviteRoom;
+      } else {
+        pendingInviteRoom = "";
+      }
+    }
+  } catch (e) {}
+
+  // Auth UI: Guest Member (No Email) OR Host Login/Register
+  const login = document.createElement("div");
+  login.style.cssText = "display:grid;gap:8px";
+  login.innerHTML = `
+    <div class="auth-tab-row">
+      <button type="button" id="tabAuthGuest" class="auth-tab-btn active">Member (Bina Email)</button>
+      <button type="button" id="tabAuthHost" class="auth-tab-btn">Host / Pastor Login</button>
+    </div>
+    <div id="guestBox" style="display:grid;gap:8px;">
+      <div style="font-size:.82rem;color:#475569;font-weight:600;">Sirf apna naam likhein aur seedhe church room join karein:</div>
+      <input id="guestNameInput" type="text" placeholder="Apna Naam (e.g. Rajesh)" style="${inputCss}">
+      <button id="guestJoinBtn" class="btn-pill" style="padding:10px;background:#047857!important;">Continue as Member</button>
+    </div>
+    <div id="hostAuthBox" style="display:none;gap:8px;">
+      <b id="authModeTitle">Host Login</b>
+      <input id="loginName" type="text" placeholder="Apna Naam" style="${inputCss}">
+      <input id="loginEmail" type="email" placeholder="Email" style="${inputCss}">
+      <input id="loginPin" type="password" placeholder="Password (kam se kam 6)" style="${inputCss}">
+      <div style="display:flex;gap:8px;">
+        <button id="loginBtn" class="btn-pill" style="padding:10px">Login</button>
+        <button id="regBtn" class="btn-pill amber" style="padding:10px">Register</button>
+      </div>
+      <button id="authSwitchBtn" type="button" style="background:transparent;border:0;color:#0284c7;font-size:.82rem;font-weight:700;cursor:pointer;text-align:center;padding:4px 0;"></button>
+    </div>
+    <div id="loginMsg" style="color:#b91c1c;font-size:.84rem;font-weight:600;"></div>`;
+
+  // Top bar for logged-in user (Name + Share + Delete Room + Leave Room + Logout)
+  const topActions = document.createElement("div");
+  topActions.style.cssText = "display:none;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;";
+  const userTag = document.createElement("span");
+  userTag.style.cssText = "font-size:.84rem;font-weight:800;color:#0f172a;";
+  const btnWrap = document.createElement("div");
+  btnWrap.style.cssText = "display:flex;gap:5px;flex-wrap:wrap;";
+  const shareRoomBtn = document.createElement("button");
+  shareRoomBtn.className = "toggle-all-btn";
+  shareRoomBtn.style.cssText = "display:none;background:#16a34a;color:#fff;";
+  shareRoomBtn.textContent = "Share Link";
+  const delRoomBtn = document.createElement("button");
+  delRoomBtn.className = "toggle-all-btn";
+  delRoomBtn.style.cssText = "display:none;background:#dc2626;color:#fff;";
+  delRoomBtn.textContent = "Delete Room";
+  const leaveBtn = document.createElement("button");
+  leaveBtn.className = "toggle-all-btn";
+  leaveBtn.style.cssText = "display:none;background:#fee2e2;color:#b91c1c;";
+  leaveBtn.textContent = "Leave";
+  const outBtn = document.createElement("button");
+  outBtn.className = "toggle-all-btn";
+  outBtn.textContent = "Logout";
+  btnWrap.append(shareRoomBtn, delRoomBtn, leaveBtn, outBtn);
+  topActions.append(userTag, btnWrap);
+  title.after(login, topActions);
+
+  // Auth panel switching (Guest vs Host)
+  let authPanel = store.get("dl_registered") && !pendingInviteRoom ? "host" : "guest";
+  let authMode = store.get("dl_registered") ? "login" : "register";
+  const savedEmail = store.get("dl_last_email");
+  const savedGuestName = store.get("dl_guest_name");
+  if (savedEmail) $("loginEmail").value = savedEmail;
+  if (savedGuestName) $("guestNameInput").value = savedGuestName;
+
+  function applyAuthPanel(panel) {
+    authPanel = panel;
+    const isGuest = panel === "guest";
+    $("tabAuthGuest").classList.toggle("active", isGuest);
+    $("tabAuthHost").classList.toggle("active", !isGuest);
+    $("guestBox").style.display = isGuest ? "grid" : "none";
+    $("hostAuthBox").style.display = isGuest ? "none" : "grid";
+    $("loginMsg").textContent = "";
+  }
+  function applyAuthMode(mode) {
+    authMode = mode;
+    const isReg = mode === "register";
+    $("authModeTitle").textContent = isReg ? "Host Register (Naya Account)" : "Host Login";
+    $("loginName").style.display = isReg ? "block" : "none";
+    $("regBtn").style.display = isReg ? "block" : "none";
+    $("loginBtn").style.display = isReg ? "none" : "block";
+    $("authSwitchBtn").textContent = isReg
+      ? "Pehle se account hai? Login karein"
+      : "Naya account banana hai? Register karein";
+    $("loginMsg").textContent = "";
+  }
+  $("tabAuthGuest").onclick = () => applyAuthPanel("guest");
+  $("tabAuthHost").onclick = () => applyAuthPanel("host");
+  $("authSwitchBtn").onclick = () => applyAuthMode(authMode === "login" ? "register" : "login");
+  applyAuthMode(authMode);
+  applyAuthPanel(authPanel);
+
+  // Recent Rooms Bar
+  const recentWrap = document.createElement("div");
+  recentWrap.id = "recentRoomsWrap";
+  recentWrap.style.cssText = "display:none;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;";
+  $("liveRoomInput").parentElement.after(recentWrap);
+
+  // Active Rooms Auto-Feed + Location Fallback + Radius Selector
+  const area = document.createElement("div");
+  area.style.cssText = "display:grid;gap:8px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;";
+  area.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <span style="font-size:.8rem;font-weight:800;color:#0f172a;">Active Church Rooms (1-Tap Join)</span>
+      <span id="activeRoomCountTag" style="font-size:.72rem;font-weight:800;color:#0369a1;background:#e0f2fe;padding:2px 8px;border-radius:999px;">0 Live</span>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <select id="liveAreaSelect" style="${inputCss}flex:1;min-width:120px;padding:7px 8px;font-size:.84rem;">
+        <option value="ALL" selected>All Areas</option>
+        <option value="paralakhemundi">Paralakhemundi</option>
+        <option value="nuagada">Nuagada</option>
+        <option value="serango">Serango</option>
+        <option value="berhampur">Berhampur</option>
+        <option value="other">Other</option>
+      </select>
+      <select id="liveRadiusSelect" style="${inputCss}width:90px;padding:7px 6px;font-size:.84rem;">
+        <option value="9999" selected>Any dist</option>
+        <option value="5">5 km</option>
+        <option value="15">15 km</option>
+        <option value="30">30 km</option>
+      </select>
+      <button id="nearBtn" class="btn-pill" style="flex:0 0 auto;padding:7px 10px;">GPS Filter</button>
+    </div>
+    <div id="activeRoomsAutoList" style="display:none;gap:6px;max-height:260px;overflow-y:auto;">
+      <div style="font-size:.82rem;color:#64748b;">Active rooms load ho rahe hain...</div>
+    </div>`;
+  $("liveRoomInput").parentElement.before(area);
+
+  // Stage Header: Title + Alert Toggle + Clear All (Host) + A- / A+ + Fullscreen
+  const stageHeader = document.querySelector("#liveStageBox > div");
+  let clearStageBtn = null, stageTitleSpan = null, alertToggleBtn = null, stageFsBtn = null;
+  let stageAlertEnabled = store.get("dl_stage_alert");
+  if (stageAlertEnabled === null) stageAlertEnabled = true;
+
+  if (stageHeader) {
+    stageHeader.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:.78rem;font-weight:800;color:#0369a1;text-transform:uppercase;";
+    stageHeader.innerHTML = "";
+    stageTitleSpan = document.createElement("span");
+    stageTitleSpan.textContent = "Active Room Verses";
+    const fontTools = document.createElement("div");
+    fontTools.style.cssText = "display:flex;gap:4px;align-items:center;flex-wrap:wrap;";
+    alertToggleBtn = document.createElement("button");
+    alertToggleBtn.type = "button";
+    alertToggleBtn.className = "toggle-all-btn";
+    alertToggleBtn.title = "Verse Alert Sound/Vibrate";
+    clearStageBtn = document.createElement("button");
+    clearStageBtn.type = "button";
+    clearStageBtn.className = "toggle-all-btn";
+    clearStageBtn.style.cssText = "display:none;background:#fee2e2;color:#b91c1c;";
+    clearStageBtn.textContent = "Clear All";
+    const minusBtn = document.createElement("button");
+    minusBtn.type = "button"; minusBtn.className = "toggle-all-btn"; minusBtn.id = "stageFontMinus"; minusBtn.textContent = "A-";
+    const plusBtn = document.createElement("button");
+    plusBtn.type = "button"; plusBtn.className = "toggle-all-btn"; plusBtn.id = "stageFontPlus"; plusBtn.textContent = "A+";
+    stageFsBtn = document.createElement("button");
+    stageFsBtn.type = "button"; stageFsBtn.className = "toggle-all-btn";
+    stageFsBtn.style.cssText = "background:#0f172a;color:#fff;";
+    stageFsBtn.textContent = "Fullscreen";
+    fontTools.append(alertToggleBtn, clearStageBtn, minusBtn, plusBtn, stageFsBtn);
+    stageHeader.append(stageTitleSpan, fontTools);
+  }
+
+  function refreshAlertBtn() {
+    if (!alertToggleBtn) return;
+    alertToggleBtn.textContent = stageAlertEnabled ? "🔔 On" : "🔇 Off";
+    alertToggleBtn.style.background = stageAlertEnabled ? "#dcfce7" : "#e2e8f0";
+    alertToggleBtn.style.color = stageAlertEnabled ? "#15803d" : "#475569";
+  }
+  if (alertToggleBtn) {
+    alertToggleBtn.onclick = () => {
+      stageAlertEnabled = !stageAlertEnabled;
+      store.set("dl_stage_alert", stageAlertEnabled);
+      refreshAlertBtn();
+    };
+    refreshAlertBtn();
+  }
+
+  if (stageFsBtn) {
+    stageFsBtn.onclick = () => {
+      const box = $("liveStageBox");
+      const isFs = box.classList.toggle("stage-fullscreen");
+      stageFsBtn.textContent = isFs ? "Exit" : "Fullscreen";
+      stageFsBtn.style.background = isFs ? "#ef4444" : "#0f172a";
+    };
+  }
+
+  let stageFontSize = store.get("dl_stage_font") || 1.05;
+  function applyStageFont() {
+    $("liveStageContent").style.fontSize = stageFontSize + "rem";
+  }
+  const fPlus = $("stageFontPlus"), fMinus = $("stageFontMinus");
+  if (fPlus) fPlus.onclick = () => { stageFontSize = Math.min(2.0, +(stageFontSize + 0.1).toFixed(2)); store.set("dl_stage_font", stageFontSize); applyStageFont(); };
+  if (fMinus) fMinus.onclick = () => { stageFontSize = Math.max(0.85, +(stageFontSize - 0.1).toFixed(2)); store.set("dl_stage_font", stageFontSize); applyStageFont(); };
+  applyStageFont();
+
+  // Gentle chime + vibrate on new verse
+  function playVerseAlert() {
+    try { if (navigator.vibrate) navigator.vibrate([90, 50, 90]); } catch (e) {}
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const now = ctx.currentTime;
+      [660, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, now + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + i * 0.12 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.22);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.24);
+      });
+    } catch (e) {}
+  }
+
+  // Floating Live Banner
+  const floatBanner = document.createElement("div");
+  floatBanner.id = "liveFloatBanner";
+  floatBanner.innerHTML = `<span id="liveFloatText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Live: —</span><button type="button" id="liveFloatOpenBtn">Open</button>`;
+  document.body.appendChild(floatBanner);
+  $("liveFloatOpenBtn").onclick = () => switchTab("live", $("tabBtnLive"));
+
+  // State
+  let membersOpen = false, lastMembers = [], roomsOpen = false;
+  let auth = null, db = null, fbReady = null;
+  let activeRoom = null, isHost = false, isGuestUser = false;
+  let currentStageItems = [];
+  let isFirstStageSnap = true, lastSeenLatestId = null;
+  let unsubStage = null, unsubMembers = null, unsubRooms = null, unsubRoomWatch = null;
+  let memberRef = null;
+  let cachedRoomsObj = {}, userGpsPos = null;
+  const memberKey = store.get("dl_member_key") || ("m_" + Math.random().toString(36).slice(2, 10));
+  store.set("dl_member_key", memberKey);
+
+  const status = t => $("liveStatusBar").textContent = t;
+  const myName = () => $("liveNameInput").value.trim() || store.get("dl_session") || "Member";
+
+  function script(src) {
+    return new Promise((ok, fail) => {
+      const el = document.createElement("script");
+      el.src = src; el.onload = ok;
+      el.onerror = () => { el.remove(); fail(); };
+      document.head.appendChild(el);
+    });
+  }
+
+  function initFirebase() {
+    if (fbReady) return fbReady;
+    fbReady = (async () => {
+      const base = "https://www.gstatic.com/firebasejs/10.12.2/firebase-";
+      if (!window.firebase) await script(base + "app-compat.js");
+      if (!firebase.auth) await script(base + "auth-compat.js");
+      if (!firebase.database) await script(base + "database-compat.js");
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      auth = firebase.auth();
+      db = firebase.database();
+      auth.onAuthStateChanged(u => {
+        if (u && !registering) {
+          isGuestUser = Boolean(u.isAnonymous);
+          const n = isGuestUser
+            ? (store.get("dl_guest_name") || store.get("dl_session") || "Member")
+            : (u.displayName || (u.email ? u.email.split("@")[0] : "Host"));
+          store.set("dl_session", n);
+          if (!isGuestUser) {
+            store.set("dl_registered", true);
+            if (u.email) store.set("dl_last_email", u.email);
+          }
+          show(n);
+          startAutoRoomsFeed();
+          if (pendingInviteRoom && !activeRoom) {
+            const codeToJoin = pendingInviteRoom;
+            pendingInviteRoom = "";
+            $("liveRoomInput").value = codeToJoin;
+            joinRoom();
+          }
+        }
+      });
+    })();
+    return fbReady;
+  }
+
+  let registering = false;
+  const errors = {
+    "auth/email-already-in-use": "Ye email pehle se register hai, Login karein.",
+    "auth/invalid-email": "Email sahi likhein.",
+    "auth/weak-password": "Password kam se kam 6 akshar ka rakhein.",
+    "auth/invalid-credential": "Email ya password galat hai.",
+    "auth/network-request-failed": "Internet check karein.",
+    "auth/operation-not-allowed": "Firebase Console > Authentication > Sign-in method me 'Anonymous' enable karein, ya Host Login use karein.",
+    "auth/admin-restricted-operation": "Firebase Console > Authentication > Sign-in method me 'Anonymous' enable karein, ya Host Login use karein."
+  };
+  const failAuth = e => {
+    if (e && e.code === "auth/email-already-in-use") {
+      store.set("dl_registered", true);
+      applyAuthMode("login");
+    }
+    $("loginMsg").textContent = (e && errors[e.code]) || "Error: " + ((e && e.code) || "Firebase load nahi hua");
+  };
+
+  function syncHostClass() {
+    document.body.classList.toggle("is-live-host", Boolean(activeRoom && isHost));
+  }
+
+  function show(user) {
+    login.style.display = user ? "none" : "grid";
+    topActions.style.display = user ? "flex" : "none";
+    if (user) {
+      userTag.textContent = (isGuestUser ? "Member: " : "Host: ") + user;
+    } else {
+      applyAuthMode(store.get("dl_registered") ? "login" : "register");
+      applyAuthPanel(store.get("dl_registered") && !pendingInviteRoom ? "host" : "guest");
+    }
+    parts.forEach(el => {
+      if (el.id === "speakerControls") return;
+      el.style.display = user ? "block" : "none";
+    });
+    $("speakerControls").style.display = user && isHost ? "block" : "none";
+    leaveBtn.style.display = user && activeRoom ? "inline-block" : "none";
+    shareRoomBtn.style.display = user && activeRoom ? "inline-block" : "none";
+    delRoomBtn.style.display = user && activeRoom && isHost ? "inline-block" : "none";
+    if (clearStageBtn) clearStageBtn.style.display = user && isHost && currentStageItems.length ? "inline-block" : "none";
+    syncHostClass();
+    if (user) {
+      $("liveNameInput").value = user;
+      renderRecentRooms();
+    }
+  }
+
+  // Guest Join (Anonymous Auth)
+  $("guestJoinBtn").onclick = async () => {
+    $("loginMsg").textContent = "";
+    const gName = $("guestNameInput").value.trim() || "Member";
+    store.set("dl_guest_name", gName);
+    try {
+      await initFirebase();
+      await auth.signInAnonymously();
+      isGuestUser = true;
+      store.set("dl_session", gName);
+      show(gName);
+    } catch (e) {
+      failAuth(e);
+    }
+  };
+
+  $("loginBtn").onclick = async () => {
+    $("loginMsg").textContent = "";
+    const em = $("loginEmail").value.trim();
+    try {
+      await initFirebase();
+      const cred = await auth.signInWithEmailAndPassword(em, $("loginPin").value);
+      const n = cred.user.displayName || cred.user.email.split("@")[0];
+      isGuestUser = false;
+      store.set("dl_session", n);
+      store.set("dl_registered", true);
+      store.set("dl_last_email", em);
+      $("loginPin").value = "";
+      show(n);
+    } catch (e) { failAuth(e); }
+  };
+
+  $("regBtn").onclick = async () => {
+    $("loginMsg").textContent = "";
+    const name = $("loginName").value.trim();
+    const em = $("loginEmail").value.trim();
+    if (!name) return $("loginMsg").textContent = "Naam likhein.";
+    try {
+      await initFirebase();
+      registering = true;
+      const u = (await auth.createUserWithEmailAndPassword(em, $("loginPin").value)).user;
+      await u.updateProfile({ displayName: name });
+      isGuestUser = false;
+      store.set("dl_session", name);
+      store.set("dl_registered", true);
+      store.set("dl_last_email", em);
+      $("loginPin").value = "";
+      show(name);
+    } catch (e) { failAuth(e); }
+    finally { registering = false; }
+  };
+
+  outBtn.onclick = () => {
+    leaveRoom();
+    if (unsubRooms) { unsubRooms(); unsubRooms = null; }
+    if (auth) auth.signOut();
+    isGuestUser = false;
+    store.set("dl_session", null);
+    show(null);
+  };
+
+  // Share Room via WhatsApp Invite Link (?room=CODE)
+  shareRoomBtn.onclick = () => {
+    if (!activeRoom) return;
+    const isWeb = /^https?:/i.test(window.location.protocol);
+    const inviteUrl = isWeb
+      ? (window.location.origin + window.location.pathname + "?room=" + encodeURIComponent(activeRoom))
+      : "";
+    const msg = inviteUrl
+      ? `🙏 *Live Church Room*\nRoom Code: *${activeRoom}*\nDirect Join Link:\n${inviteUrl}`
+      : `🙏 *Live Church Room*\nRoom Code: *${activeRoom}*\nApp kholein > Live Room > Join karein.`;
+    window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+  };
+
+  // Recent Rooms Helpers
+  function saveRecentRoom(code) {
+    let rec = store.get("dl_recent_rooms") || [];
+    rec = [code, ...rec.filter(x => x !== code)].slice(0, 5);
+    store.set("dl_recent_rooms", rec);
+    renderRecentRooms();
+  }
+  function removeRecentRoom(code) {
+    let rec = (store.get("dl_recent_rooms") || []).filter(x => x !== code);
+    store.set("dl_recent_rooms", rec);
+    renderRecentRooms();
+  }
+  function renderRecentRooms() {
+    const rec = store.get("dl_recent_rooms") || [];
+    if (!rec.length) { recentWrap.style.display = "none"; return; }
+    recentWrap.style.display = "flex";
+    recentWrap.innerHTML = `<span style="font-size:.75rem;font-weight:800;color:#64748b;">Recent:</span>` +
+      rec.map(c => `<span style="display:inline-flex;align-items:center;background:#e2e8f0;border-radius:6px;overflow:hidden;"><button type="button" data-rc="${c}" style="border:0;background:transparent;font-size:.75rem;font-weight:700;color:#1e293b;padding:4px 7px;cursor:pointer;">${c}</button><button type="button" data-rm-rc="${c}" title="Remove" style="border:0;background:#cbd5e1;color:#475569;font-size:.72rem;font-weight:800;padding:4px 6px;cursor:pointer;">&times;</button></span>`).join("");
+    recentWrap.querySelectorAll("button[data-rc]").forEach(b => {
+      b.onclick = () => { $("liveRoomInput").value = b.dataset.rc; joinRoom(); };
+    });
+    recentWrap.querySelectorAll("button[data-rm-rc]").forEach(b => {
+      b.onclick = () => removeRecentRoom(b.dataset.rmRc);
+    });
+  }
+
+  // Local Match Helper for Readings & Songs
+  function matchLocal(text) {
+    const q = (text || "").trim().toLowerCase();
+    if (!q) return null;
+    if (typeof sauraSongsData !== "undefined" && Array.isArray(sauraSongsData)) {
+      const s = sauraSongsData.find(x => x.title.toLowerCase() === q || (q.startsWith("song") && x.title.toLowerCase().includes(q)));
+      if (s) return { kind: "song", song: s };
+    }
+    if (typeof readingsData !== "undefined" && Array.isArray(readingsData)) {
+      for (const entry of readingsData) {
+        for (const it of entry.items) {
+          if (it.ref.toLowerCase().includes(q) || it.rb.toLowerCase().includes(q)) {
+            return { kind: "reading", entry, item: it };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function normalizeStageItems(stageData) {
+    if (!stageData) return [];
+    if (Array.isArray(stageData.items)) {
+      return stageData.items.filter(x => x && x.text);
+    }
+    if (stageData.items && typeof stageData.items === "object") {
+      return Object.values(stageData.items).filter(x => x && x.text);
+    }
+    if (stageData.text) {
+      return [{ id: "legacy_1", text: String(stageData.text), updatedAt: stageData.updatedAt || null }];
+    }
+    return [];
+  }
+
+  function renderStage(stageData) {
+    const box = $("liveStageContent");
+    const fText = $("liveFloatText");
+    currentStageItems = normalizeStageItems(stageData);
+
+    const latestItem = currentStageItems.length ? currentStageItems[currentStageItems.length - 1] : null;
+    const latestId = latestItem ? latestItem.id : null;
+    if (!isFirstStageSnap && latestId && latestId !== lastSeenLatestId && !isHost && stageAlertEnabled) {
+      playVerseAlert();
+    }
+    lastSeenLatestId = latestId;
+    isFirstStageSnap = false;
+
+    if (stageTitleSpan) {
+      stageTitleSpan.textContent = currentStageItems.length
+        ? `Active Room Verses (${currentStageItems.length})`
+        : "Active Room Verses";
+    }
+    if (clearStageBtn) {
+      clearStageBtn.style.display = (isHost && currentStageItems.length > 0) ? "inline-block" : "none";
+    }
+
+    if (!currentStageItems.length) {
+      box.innerHTML = `<div style="color:#64748b;">Speaker ke verse push karne ka intezar...</div>`;
+      floatBanner.style.display = "none";
+      return;
+    }
+
+    const orderedItems = [...currentStageItems].reverse();
+    const totalCount = orderedItems.length;
+    box.innerHTML = orderedItems.map((entry, idx) => {
+      const isLatest = idx === 0;
+      const itemNum = totalCount - idx;
+      const text = String(entry.text);
+      const m = matchLocal(text);
+      let extra = "";
+      if (m && m.kind === "reading") {
+        extra = `<div style="margin-top:6px;padding:8px 10px;background:#f8fafc;border:1px solid #bae6fd;border-radius:8px;font-size:.92em;">
+          <div style="font-weight:800;color:#0369a1;">${escapeHtml(m.entry.date)} — ${escapeHtml(m.item.type)} ${escapeHtml(m.item.ref)} (${escapeHtml(m.item.rb)})</div>
+          <div style="margin-top:3px;"><b>H-</b> ${escapeHtml(m.item.h)}</div>
+          <div style="margin-top:2px;"><b>ପ୍ର-</b> ${escapeHtml(m.item.pr)}</div>
+          <div style="margin-top:3px;color:#047857;font-weight:700;">Theme- ${escapeHtml(m.item.theme)}</div>
+        </div>`;
+      } else if (m && m.kind === "song") {
+        extra = `<div style="margin-top:6px;padding:8px 10px;background:#faf5ff;border:1px solid #ddd6fe;border-radius:8px;white-space:pre-wrap;max-height:260px;overflow-y:auto;font-size:.92em;">${escapeHtml(m.song.lyrics)}</div>`;
+      }
+      const tStr = entry.updatedAt ? new Date(entry.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+      const delBtn = isHost
+        ? `<button type="button" data-del-id="${escapeHtml(entry.id)}" style="background:#fee2e2;color:#b91c1c;border:0;border-radius:6px;padding:2px 8px;font-size:.75rem;font-weight:800;cursor:pointer;">&times;</button>`
+        : "";
+      const cardBorder = isLatest
+        ? "background:#f0fdf4;border:1.5px solid #22c55e;border-left:5px solid #16a34a;box-shadow:0 2px 8px rgba(22,163,74,.14);"
+        : "background:#fff;border:1px solid #bae6fd;border-left:4px solid #0284c7;";
+      const badgeStyle = isLatest
+        ? "color:#15803d;background:#dcfce7;"
+        : "color:#0369a1;background:#e0f2fe;";
+      const badgeLabel = (isLatest ? "Latest • " : "") + "#" + itemNum + (tStr ? " • " + tStr : "");
+      return `<div style="${cardBorder}border-radius:9px;padding:10px 12px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <span style="font-size:.72rem;font-weight:800;${badgeStyle}padding:2px 8px;border-radius:999px;">${badgeLabel}</span>
+          ${delBtn}
+        </div>
+        <div style="white-space:pre-wrap;font-weight:800;color:#0f172a;">${escapeHtml(text)}</div>
+        ${extra}
+      </div>`;
+    }).join("");
+
+    if (isHost) {
+      box.querySelectorAll("button[data-del-id]").forEach(b => {
+        b.onclick = () => removeStageItem(b.dataset.delId);
+      });
+    }
+
+    if (activeRoom && latestItem) {
+      fText.textContent = `Live (${activeRoom}) [${currentStageItems.length}]: ` + latestItem.text.split("\n")[0].slice(0, 38);
+      floatBanner.style.display = (typeof activeTabName !== "undefined" && activeTabName === "live") ? "none" : "flex";
+    }
+  }
+
+  async function saveStageItems(items) {
+    if (!activeRoom || !isHost) return status("Sirf room creator/host verse push kar sakta hai.");
+    try {
+      await db.ref(`rooms/${activeRoom}/stage`).set({
+        items,
+        updatedAt: firebase.database.ServerValue.TIMESTAMP,
+        by: auth.currentUser ? auth.currentUser.uid : memberKey
+      });
+      await db.ref(`rooms/${activeRoom}/updatedAt`).set(firebase.database.ServerValue.TIMESTAMP);
+    } catch (e) {
+      status("Update failed: " + (e.message || "Permission error"));
+    }
+  }
+
+  async function removeStageItem(id) {
+    const next = currentStageItems.filter(x => x.id !== id);
+    await saveStageItems(next);
+  }
+
+  if (clearStageBtn) {
+    clearStageBtn.onclick = () => saveStageItems([]);
+  }
+
+  function clearRoomListeners() {
+    if (unsubStage) { unsubStage(); unsubStage = null; }
+    if (unsubMembers) { unsubMembers(); unsubMembers = null; }
+    if (unsubRoomWatch) { unsubRoomWatch(); unsubRoomWatch = null; }
+    if (memberRef) {
+      try { memberRef.onDisconnect().cancel(); memberRef.remove(); } catch (e) {}
+      memberRef = null;
+    }
+  }
+
+  function leaveRoom(customMsg) {
+    clearRoomListeners();
+    activeRoom = null;
+    isHost = false;
+    currentStageItems = [];
+    isFirstStageSnap = true;
+    lastSeenLatestId = null;
+    $("speakerControls").style.display = "none";
+    leaveBtn.style.display = "none";
+    shareRoomBtn.style.display = "none";
+    delRoomBtn.style.display = "none";
+    if (clearStageBtn) clearStageBtn.style.display = "none";
+    floatBanner.style.display = "none";
+    $("liveStageBox").classList.remove("stage-fullscreen");
+    if (stageFsBtn) { stageFsBtn.textContent = "Fullscreen"; stageFsBtn.style.background = "#0f172a"; }
+    lastMembers = []; membersOpen = false; renderMembers();
+    $("liveStageContent").textContent = "Room join karein ya create karein.";
+    if (stageTitleSpan) stageTitleSpan.textContent = "Active Room Verses";
+    syncHostClass();
+    status(typeof customMsg === "string" ? customMsg : "Not connected");
+  }
+  leaveBtn.onclick = () => leaveRoom();
+
+  async function deleteRoom() {
+    if (!activeRoom || !isHost) return status("Sirf room host hi room delete kar sakta hai.");
+    const code = activeRoom;
+    if (!confirm(`Kya aap room "${code}" ko permanently remove karna chahte hain?`)) return;
+    status("Deleting room…");
+    try {
+      clearRoomListeners();
+      await db.ref("rooms/" + code).remove();
+      removeRecentRoom(code);
+      if ($("liveRoomInput").value.toUpperCase().trim() === code) $("liveRoomInput").value = "";
+      leaveRoom(`Room deleted: ${code}`);
+    } catch (e) {
+      status("Delete failed: " + (e.message || "Permission error"));
+    }
+  }
+  delRoomBtn.onclick = deleteRoom;
+
+  async function attachRoom(code, speakerFlag) {
+    clearRoomListeners();
+    activeRoom = code;
+    isHost = speakerFlag;
+    isFirstStageSnap = true;
+    lastSeenLatestId = null;
+    $("speakerControls").style.display = isHost ? "block" : "none";
+    leaveBtn.style.display = "inline-block";
+    shareRoomBtn.style.display = "inline-block";
+    delRoomBtn.style.display = isHost ? "inline-block" : "none";
+    syncHostClass();
+    saveRecentRoom(code);
+
+    const watchRef = db.ref(`rooms/${code}/uid`);
+    const watchCb = watchRef.on("value", snap => {
+      if (!snap.exists() && activeRoom === code) {
+        removeRecentRoom(code);
+        leaveRoom("Room host dwara remove kar diya gaya hai.");
+      }
+    });
+    unsubRoomWatch = () => watchRef.off("value", watchCb);
+
+    const uid = (auth && auth.currentUser) ? auth.currentUser.uid : memberKey;
+    memberRef = db.ref(`rooms/${code}/members/${uid}`);
+    await memberRef.set({
+      name: myName().slice(0, 30),
+      role: isHost ? "speaker" : "member",
+      joinedAt: firebase.database.ServerValue.TIMESTAMP
+    });
+    memberRef.onDisconnect().remove();
+
+    const stageRef = db.ref(`rooms/${code}/stage`);
+    const stageCb = stageRef.on("value", snap => renderStage(snap.val()));
+    unsubStage = () => stageRef.off("value", stageCb);
+
+    const memRef = db.ref(`rooms/${code}/members`);
+    const memCb = memRef.on("value", snap => {
+      lastMembers = Object.values(snap.val() || {});
+      renderMembers();
+    });
+    unsubMembers = () => memRef.off("value", memCb);
+  }
+
+  // Joined members: sirf total dikhe, tap karne par poori list
+  function renderMembers() {
+    const box = $("liveMembersBox");
+    const list = [...lastMembers].sort((x, y) => (y.role === "speaker") - (x.role === "speaker") || String(x.name).localeCompare(String(y.name)));
+    const names = list.map(m => `<span style="display:inline-block;margin:2px;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:700;background:${m.role === "speaker" ? "#fef08a" : "#e2e8f0"};">${escapeHtml(m.name || "Member")}${m.role === "speaker" ? " • Host" : ""}</span>`).join("");
+    box.innerHTML = `<button type="button" id="memToggle" style="all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;cursor:pointer;font-weight:800;"><span>👥 Joined: ${list.length}</span><span style="font-size:.76rem;color:#0369a1;">${list.length ? (membersOpen ? "▲ Chhupayein" : "▼ Sab dekhein") : ""}</span></button>` +
+      (membersOpen && list.length ? `<div style="max-height:220px;overflow-y:auto;margin-top:6px;">${names}</div>` : "");
+    $("memToggle").onclick = () => { if (!lastMembers.length) return; membersOpen = !membersOpen; renderMembers(); };
+  }
+
+  // GPS Helper
+  const locate = () => new Promise((ok, fail) => {
+    if (!navigator.geolocation) return fail();
+    navigator.geolocation.getCurrentPosition(x => ok(x.coords), fail, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  });
+  function km(a, b) {
+    if (!a || !b || typeof b.lat !== "number" || typeof b.lng !== "number") return null;
+    const r = Math.PI / 180;
+    const h = Math.sin((b.lat - a.latitude) * r / 2) ** 2 +
+      Math.cos(a.latitude * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.longitude) * r / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  }
+
+  // Render Auto-Loaded Active Rooms
+  function renderActiveRoomsList() {
+    const listEl = $("activeRoomsAutoList");
+    const countEl = $("activeRoomCountTag");
+    if (!listEl) return;
+    const selectedArea = $("liveAreaSelect").value;
+    const maxKm = Number($("liveRadiusSelect").value || 9999);
+    const now = Date.now();
+    const maxAgeMs = 24 * 60 * 60 * 1000;
+
+    const entries = Object.entries(cachedRoomsObj || {}).filter(([, v]) => {
+      if (!v) return false;
+      const ts = v.updatedAt || v.createdAt || 0;
+      if (ts && (now - ts) > maxAgeMs) return false;
+      if (selectedArea !== "ALL" && v.area && v.area !== selectedArea) return false;
+      if (userGpsPos && maxKm < 999 && typeof v.lat === "number" && typeof v.lng === "number") {
+        return km(userGpsPos, v) <= maxKm;
+      }
+      return true;
+    }).sort((a, b) => (b[1].updatedAt || b[1].createdAt || 0) - (a[1].updatedAt || a[1].createdAt || 0));
+
+    listEl.style.display = roomsOpen ? "grid" : "none";
+    if (countEl) {
+      countEl.textContent = `${entries.length} Live ${roomsOpen ? "▲" : "▼"}`;
+      const head = countEl.parentElement;
+      head.style.cursor = "pointer";
+      head.onclick = () => { roomsOpen = !roomsOpen; renderActiveRoomsList(); };
+    }
+
+    if (!entries.length) {
+      listEl.innerHTML = `<div style="font-size:.82rem;color:#64748b;padding:4px 2px;">Abhi is filter me koi active room nahi hai.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = entries.map(([code, v]) => {
+      const mCount = v.members ? Object.keys(v.members).length : 0;
+      const dist = (userGpsPos && typeof v.lat === "number") ? ` • ${Math.round(km(userGpsPos, v))}km` : "";
+      const isCurrent = activeRoom === code;
+      return `<div class="live-auto-card">
+        <div style="min-width:0;">
+          <div style="font-weight:800;font-size:.9rem;color:#0f172a;">${escapeHtml(code)} <span style="font-weight:600;font-size:.78rem;color:#475569;">• ${escapeHtml(v.host || "Host")}</span></div>
+          <div style="font-size:.74rem;color:#64748b;">${v.area ? escapeHtml(v.area) : "All"} • 👥 ${mCount}${dist}</div>
+        </div>
+        <button type="button" class="live-auto-join" data-auto-join="${escapeHtml(code)}" style="${isCurrent ? "background:#16a34a;" : ""}">${isCurrent ? "Joined" : "Join"}</button>
+      </div>`;
+    }).join("");
+
+    listEl.querySelectorAll("button[data-auto-join]").forEach(b => {
+      b.onclick = () => {
+        $("liveRoomInput").value = b.dataset.autoJoin;
+        joinRoom();
+      };
+    });
+  }
+
+  function startAutoRoomsFeed() {
+    if (unsubRooms || !db) return;
+    const roomsRef = db.ref("rooms");
+    const cb = roomsRef.on("value", snap => {
+      cachedRoomsObj = snap.val() || {};
+      renderActiveRoomsList();
+    }, () => {
+      const listEl = $("activeRoomsAutoList");
+      if (listEl) listEl.innerHTML = `<div style="font-size:.8rem;color:#b91c1c;">Rooms load nahi hue (Firebase rules check karein).</div>`;
+    });
+    unsubRooms = () => roomsRef.off("value", cb);
+  }
+
+  $("liveAreaSelect").onchange = renderActiveRoomsList;
+  $("liveRadiusSelect").onchange = renderActiveRoomsList;
+  $("nearBtn").onclick = async () => {
+    const btn = $("nearBtn");
+    btn.textContent = "GPS…";
+    try {
+      userGpsPos = await locate();
+      btn.textContent = "GPS ✓";
+    } catch (e) {
+      userGpsPos = null;
+      btn.textContent = "No GPS";
+    }
+    renderActiveRoomsList();
+    setTimeout(() => { btn.textContent = "GPS Filter"; }, 1800);
+  };
+
+  async function createRoom() {
+    const code = $("liveRoomInput").value.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    if (!store.get("dl_session")) return status("Pehle login karein.");
+    if (isGuestUser) return status("Room create karne ke liye Host/Pastor Login karein (Logout karke Host Login chunein).");
+    if (code.length < 4) return status("Room code kam se kam 4 letter/number ka rakhein.");
+    status("Creating room…");
+    try {
+      await initFirebase();
+      if (!auth.currentUser || auth.currentUser.isAnonymous) return status("Host Email/Password se login karein.");
+      const roomRef = db.ref("rooms/" + code);
+      const snap = await roomRef.get();
+      if (snap.exists() && snap.val().uid && snap.val().uid !== auth.currentUser.uid) {
+        return status("Ye room code pehle se kisi aur host ka hai. Naya code rakhein.");
+      }
+      let coords = null;
+      try { coords = await locate(); } catch (e) {}
+      const areaKey = $("liveAreaSelect").value || "other";
+      await roomRef.set({
+        uid: auth.currentUser.uid,
+        host: myName().slice(0, 30),
+        area: areaKey,
+        lat: coords ? coords.latitude : null,
+        lng: coords ? coords.longitude : null,
+        createdAt: firebase.database.ServerValue.TIMESTAMP,
+        updatedAt: firebase.database.ServerValue.TIMESTAMP,
+        stage: (snap.exists() && snap.val().stage) ? snap.val().stage : null
+      });
+      status(`Hosting Room: ${code} (${areaKey})`);
+      await attachRoom(code, true);
+    } catch (e) {
+      status("Error: " + (e.message || "Firebase rules check karein."));
+    }
+  }
+
+  async function joinRoom() {
+    const code = $("liveRoomInput").value.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    if (!store.get("dl_session")) return status("Pehle login ya Member join karein.");
+    if (code.length < 4) return status("Room code kam se kam 4 letter/number ka rakhein.");
+    status("Joining room…");
+    try {
+      await initFirebase();
+      if (!auth.currentUser) return status("Pehle Member ya Host login karein.");
+      const snap = await db.ref("rooms/" + code).get();
+      if (!snap.exists()) { removeRecentRoom(code); return status("Room nahi mila (shayad delete ho gaya)."); }
+      const hostFlag = !auth.currentUser.isAnonymous && (snap.val().uid === auth.currentUser.uid);
+      status(hostFlag ? `Rejoined as Host: ${code}` : `Connected to Room: ${code}`);
+      await attachRoom(code, hostFlag);
+      renderActiveRoomsList();
+    } catch (e) {
+      status("Error: " + (e.message || "Join nahi hua."));
+    }
+  }
+
+  async function pushText(text, splitLines = false) {
+    if (!activeRoom || !isHost) return status("Sirf room creator/host verse push kar sakta hai.");
+    const raw = String(text || "").trim();
+    if (!raw) return;
+    const chunks = splitLines
+      ? raw.split("\n").map(s => s.trim()).filter(Boolean)
+      : [raw];
+    const now = Date.now();
+    const next = [...currentStageItems];
+    chunks.forEach((chunk, idx) => {
+      next.push({
+        id: "v_" + now + "_" + idx + "_" + Math.random().toString(36).slice(2, 6),
+        text: chunk,
+        updatedAt: now
+      });
+    });
+    await saveStageItems(next);
+  }
+
+  // Inject Direct "Push Live" buttons on Readings & Songs cards (visible only when hosting)
+  function injectDirectPushButtons() {
+    document.querySelectorAll(".r-card").forEach(c => {
+      const tools = c.querySelector(".reading-card-tools");
+      if (tools && !tools.querySelector(".btn-push-live")) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn-push-live";
+        b.textContent = "Push Live";
+        b.onclick = e => {
+          e.stopPropagation();
+          const entry = readingsData.find(x => x.date === c.dataset.date);
+          if (!entry) return;
+          const txt = entry.date + "\n\n" + entry.items.map(i => [i.ref, i.pr, i.h].filter(Boolean).join("\n")).join("\n\n");
+          pushText(txt, false);
+          b.textContent = "Pushed ✓";
+          setTimeout(() => { b.textContent = "Push Live"; }, 1400);
+        };
+        tools.prepend(b);
+      }
+    });
+    document.querySelectorAll(".song-card").forEach(c => {
+      const tools = c.querySelector(".song-tools");
+      if (tools && !tools.querySelector(".btn-push-live")) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn-push-live";
+        b.textContent = "Push Live";
+        b.onclick = e => {
+          e.stopPropagation();
+          const titleEl = c.querySelector(".song-badge");
+          if (!titleEl) return;
+          pushText(titleEl.textContent.trim(), false);
+          b.textContent = "Pushed ✓";
+          setTimeout(() => { b.textContent = "Push Live"; }, 1400);
+        };
+        tools.prepend(b);
+      }
+    });
+  }
+  new MutationObserver(injectDirectPushButtons).observe(document.body, { childList: true, subtree: true });
+  injectDirectPushButtons();
+
+  // Populate Reading Picker
+  const picker = $("liveReadingPicker");
+  if (picker && Array.isArray(readingsData)) {
+    picker.innerHTML = readingsData.map((e, i) => `<option value="${i}">${e.date} — ${e.no}${e.occasion ? " (" + e.occasion + ")" : ""}</option>`).join("");
+  }
+
+  // Hide floating banner when switching to Live tab
+  const origSwitchTab = window.switchTab;
+  window.switchTab = function (tabName, btn) {
+    origSwitchTab(tabName, btn);
+    if (tabName === "live") {
+      floatBanner.style.display = "none";
+      if (auth && auth.currentUser) startAutoRoomsFeed();
+    } else if (activeRoom && currentStageItems.length) {
+      floatBanner.style.display = "flex";
+    }
+  };
+
+  window.danardiLive = {
+    createRoom,
+    joinRoom,
+    leaveRoom,
+    deleteRoom,
+    pushVerse: () => {
+      const el = $("liveVerseInput");
+      const val = el.value.trim();
+      if (val) { pushText(val, false); el.value = ""; }
+    },
+    pushText,
+    pushSelectedReading: () => {
+      const e = readingsData[picker.value];
+      if (e) pushText(e.date + "\n\n" + e.items.map(i => [i.ref, i.pr, i.h].filter(Boolean).join("\n")).join("\n\n"), false);
+    }
+  };
+
+  // Auto-open Live Room tab if opened via ?room= invite link
+  if (pendingInviteRoom) {
+    try {
+      switchTab("live", $("tabBtnLive"));
+      if (typeof hideSplashScreen === "function") hideSplashScreen();
+    } catch (e) {}
+  }
+
+  initFirebase().catch(() => {});
+  show(store.get("dl_session"));
+})();
+</script>
+<script>
+/* ===== Bible picker: Book > Chapter > Verse ===== */
+(function () {
+  const names = "Aparmangatan|Hanagod|Lebi|Danisam|B.Juana|Josua|Bitsara|Rut|1Samuel|2Samuel|1Raja|2Raja|1Birinda|2Birinda|Ejra|Nihimiya|Estor|Ayob|Saneken|Bangsa Hanang|Hanangber|Solomon a kaninken|Jisaiya|Jirimiya|Edana|Ejikel|Daniel|Oseya|Joel|Amos|Obodiya|Jonas|Mika|Naum|Obakkuk|Jepaniya|Agaya|Jikhoriya|Malaki|Mattiu|Mark|Luk|John|Anappai|Romi|1Korinti|2Korinti|Galati|Episi|Pilippi|Kolosi|1Tesolonikia|2Tesolonikia|1Timoti|2Timoti|Titos|Pilemon|Ebri|Jakuban|1Pitor|2Pitor|1Jon|2Jon|3Jon|Juda|Anabpungge".split("|");
+  const verses = "31 25 24 26 32 22 24 22 29 32 32 20 18 24 21 16 27 33 38 18 34 24 20 67 34 35 46 22 35 43 55 32 20 31 29 43 36 30 23 23 57 38 34 34 28 34 31 22 33 26|22 25 22 31 23 30 25 32 35 29 10 51 22 31 27 36 16 27 25 26 36 31 33 18 40 37 21 43 46 38 18 35 23 35 35 38 29 31 43 38|17 16 17 35 19 30 38 36 24 20 47 8 59 57 33 34 16 30 37 27 24 33 44 23 55 46 34|54 34 51 49 31 27 89 26 23 36 35 16 33 45 41 50 13 32 22 29 35 41 30 25 18 65 23 31 40 16 54 42 56 29 34 13|46 37 29 49 33 25 26 20 29 22 32 32 18 29 23 22 20 22 21 20 23 30 25 22 19 19 26 68 29 20 30 52 29 12|18 24 17 24 15 27 26 35 27 43 23 24 33 15 63 10 18 28 51 9 45 34 16 33|36 23 31 24 31 40 25 35 57 18 40 15 25 20 20 31 13 31 30 48 25|22 23 18 22|28 36 21 22 12 21 17 22 27 27 15 25 23 52 35 23 58 30 24 42 15 23 29 22 44 25 12 25 11 31 13|27 32 39 12 25 23 29 18 13 19 27 31 39 33 37 23 29 33 43 26 22 51 39 25|53 46 28 34 18 38 51 66 28 29 43 33 34 31 34 34 24 46 21 43 29 53|18 25 27 44 27 33 20 29 37 36 21 21 25 29 38 20 41 37 37 21 26 20 37 20 30|54 55 24 43 26 81 40 40 44 14 47 40 14 17 29 43 27 17 19 8 30 19 32 31 31 32 34 21 30|17 18 17 22 14 42 22 18 31 19 23 16 22 15 19 14 19 34 11 37 20 12 21 27 28 23 9 27 36 27 21 33 25 33 27 23|11 70 13 24 17 22 28 36 15 44|11 20 32 23 19 19 73 18 38 39 36 47 31|22 23 15 17 14 14 10 17 32 3|22 13 26 21 27 30 21 22 35 22 20 25 28 22 35 22 16 21 29 29 34 30 17 25 6 14 23 28 25 31 40 22 33 37 16 33 24 41 30 24 34 17|6 12 8 8 12 10 17 9 20 18 7 8 6 7 5 11 15 50 14 9 13 31 6 10 22 12 14 9 11 12 24 11 22 22 28 12 40 22 13 17 13 11 5 26 17 11 9 14 20 23 19 9 6 7 23 13 11 11 17 12 8 12 11 10 13 20 7 35 36 5 24 20 28 23 10 12 20 72 13 19 16 8 18 12 13 17 7 18 52 17 16 15 5 23 11 13 12 9 9 5 8 28 22 35 45 48 43 13 31 7 10 10 9 8 18 19 2 29 176 7 8 9 4 8 5 6 5 6 8 8 3 18 3 3 21 26 9 8 24 13 10 7 12 15 21 10 20 14 9 6|33 22 35 27 23 35 27 36 18 32 31 28 25 35 33 33 28 24 29 30 31 29 35 34 28 28 27 28 27 33 31|18 26 22 16 20 12 29 17 18 20 10 14|17 17 11 16 16 13 13 14|31 22 26 6 30 13 25 22 21 34 16 6 22 32 9 14 14 7 25 6 17 25 18 23 12 21 13 29 24 33 9 20 24 17 10 22 38 22 8 31 29 25 28 28 25 13 15 22 26 11 23 15 12 17 13 12 21 14 21 22 11 12 19 12 25 24|19 37 25 31 31 30 34 22 26 25 23 17 27 22 21 21 27 23 15 18 14 30 40 10 38 24 22 17 32 24 40 44 26 22 19 32 21 28 18 16 18 22 13 30 5 28 7 47 39 46 64 34|22 22 66 22 22|28 10 27 17 17 14 27 18 11 22 25 28 23 23 8 63 24 32 14 49 32 31 49 27 17 21 36 26 21 26 18 32 33 31 15 38 28 23 29 49 26 20 27 31 25 24 23 35|21 49 30 37 31 28 28 27 27 21 45 13|11 23 5 19 15 11 16 14 17 15 12 14 16 9|20 32 21|15 16 15 13 27 14 17 14 15|21|17 10 10 11|16 13 12 13 15 16 20|15 13 19|17 20 19|18 15 20|15 23|21 13 10 14 11 15 14 23 17 12 17 14 9 21|14 17 18 6|25 23 17 25 48 34 29 34 38 42 30 50 58 36 39 28 27 35 30 34 46 46 39 51 46 75 66 20|45 28 35 41 43 56 37 38 50 52 33 44 37 72 47 20|80 52 38 44 39 49 50 56 62 42 54 59 35 35 32 31 37 43 48 47 38 71 56 53|51 25 36 54 47 71 53 59 41 42 57 50 38 31 27 33 26 40 42 31 25|26 47 26 37 42 15 60 40 43 48 30 25 52 28 41 40 34 28 41 38 40 30 35 27 27 32 44 31|32 29 31 25 21 23 25 39 33 21 36 21 14 23 33 27|31 16 23 21 13 20 40 13 27 33 34 31 13 40 58 24|24 17 18 18 21 18 16 24 15 18 33 21 14|24 21 29 31 26 18|23 22 21 32 33 24|30 30 21 23|29 23 25 18|10 20 13 18 28|12 17 18|20 15 16 16 25 21|18 26 17 22|16 15 15|25|14 18 19 16 14 20 28 13 28 39 40 29 25|27 26 18 17 20|25 25 22 19 14|21 22 18|10 29 24 21 21|13|14|25|20 29 22 11 14 17 17 13 21 11 19 17 18 20 8 21 18 24 21 15 27 21".split("|").map(r => r.split(" ").map(Number));
+  const box = document.createElement("div");
+  box.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px";
+  const css = "padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:.9rem;min-width:0;";
+  const [book, chap, verse] = ["flex:1 1 100%", "flex:1", "flex:1"].map(f => {
+    const s = document.createElement("select");
+    s.style.cssText = css + f;
+    box.appendChild(s);
+    return s;
+  });
+  [["Old Testament", 0, 39], ["New Testament", 39, 66]].forEach(([label, a, b]) => {
+    const g = document.createElement("optgroup");
+    g.label = label;
+    for (let i = a; i < b; i++) g.appendChild(new Option(names[i], i));
+    book.appendChild(g);
+  });
+  const push = document.createElement("button");
+  push.className = "btn-pill";
+  push.style.cssText = "flex:1 1 100%;padding:9px";
+  push.textContent = "Push Verse to Live";
+  box.appendChild(push);
+  const fill = (s, n) => { s.length = 0; for (let i = 1; i <= n; i++) s.add(new Option(i, i)); };
+  const fillVerse = () => fill(verse, verses[book.value][chap.value - 1]);
+  book.onchange = () => { fill(chap, verses[book.value].length); fillVerse(); };
+  chap.onchange = fillVerse;
+  book.onchange();
+  const input = document.getElementById("liveVerseInput");
+  const to = document.createElement("select");
+  to.style.cssText = css + "flex:1";
+  verse.after(to);
+  const add = document.createElement("button");
+  add.className = "btn-pill amber";
+  add.style.cssText = "flex:1;padding:9px";
+  add.textContent = "+ List me jodein";
+  const clear = document.createElement("button");
+  clear.className = "toggle-all-btn";
+  clear.textContent = "Clear";
+  const shown = document.createElement("div");
+  shown.style.cssText = "flex:1 1 100%;white-space:pre-wrap;font-size:.86rem;font-weight:700";
+  push.before(shown, add, clear);
+  const row = document.createElement("div");
+  row.style.cssText = "flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px";
+  chap.before(row);
+  [["Chapter", chap], ["Verse", verse], ["Tak (end)", to]].forEach(([text, sel]) => {
+    const label = document.createElement("label");
+    label.style.cssText = "font-size:.75rem;font-weight:800;color:#92400e;min-width:0";
+    sel.style.cssText = css + "display:block;width:100%;padding:8px 4px;font-size:1rem";
+    label.append(text, sel);
+    row.appendChild(label);
+  });
+  let list = [];
+  const fillTo = () => {
+    to.length = 0;
+    for (let i = Number(verse.value); i <= verses[book.value][chap.value - 1]; i++) to.add(new Option(i, i));
+  };
+  const ref = () => names[book.value] + " " + chap.value + ":" + verse.value + (to.value !== verse.value ? "-" + to.value : "");
+  verse.onchange = fillTo;
+  book.addEventListener("change", fillTo);
+  chap.addEventListener("change", fillTo);
+  fillTo();
+  add.onclick = () => { if (!list.includes(ref())) list.push(ref()); shown.textContent = list.join("\n"); };
+  clear.onclick = () => { list = []; shown.textContent = ""; };
+  push.onclick = () => {
+    if (list.length) {
+      window.danardiLive.pushText(list.join("\n"), true);
+      list = []; shown.textContent = "";
+    } else {
+      window.danardiLive.pushText(ref(), false);
+    }
+  };
+  input.parentElement.before(box);
+})();
+</script>
+<script>
+// Google Sheet ke "Songs" tab se naye songs (heading: title, cat, lyrics)
+(function () {
+  const SHEET_ID = "1wb01z7PQGZoyW09fYHrVkDX8WXDG7zI9-9TPWPvmDlU";
+  window.handleSheetSongs = function (json) {
+    if (!json.table) return;
+    const cols = json.table.cols.map(c => (c.label || "").trim().toLowerCase());
+    const t = cols.indexOf("title"), c = cols.indexOf("cat"), l = cols.indexOf("lyrics");
+    if (t < 0 || l < 0) return; // Songs tab nahi mila to kuch mat dikhao
+    const val = (r, i) => (i >= 0 && r.c[i]) ? String(r.c[i].f ?? r.c[i].v ?? "") : "";
+    const clean = s => s.replace(/[<>&"\\]/g, "");
+    json.table.rows.forEach((r, n) => {
+      const title = clean(val(r, t)).trim();
+      let lyrics = clean(val(r, l)).replace(/\|/g, "\n").trim();
+      if (!lyrics.includes("\n")) lyrics = lyrics.replace(/(\(\d\))\s*/g, "$1\n").trim();
+      if (title && lyrics) sauraSongsData.push({ id: 100000 + n, title: title, cat: val(r, c).trim() || "Songs", lyrics: lyrics });
+    });
+    applySongFilters();
+    // tab ke upar wali ginti update karo
+    document.querySelectorAll("button, .tab-btn").forEach(b => {
+      b.childNodes.forEach(x => {
+        if (x.nodeType === 3 || !x.children.length) x.textContent = x.textContent.replace(/(Songs|All) \(349\)/, "$1 (" + sauraSongsData.length + ")");
+      });
+    });
+  };
+  const s = document.createElement("script");
+  s.src = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:json;responseHandler:handleSheetSongs&sheet=Songs&headers=1&t=" + Date.now();
+  document.body.appendChild(s);
+})();
+
+</script>
 </body>
 </html>

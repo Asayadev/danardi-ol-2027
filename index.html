@@ -4102,35 +4102,72 @@ const FIREBASE_CONFIG = {
 })();
 </script>
 <script>
-// Google Sheet ke "Songs" tab se naye songs (heading: title, cat, lyrics)
+/* ===== Firebase Cloud Songs Sync (Online + Offline + New Songs Chip) ===== */
 (function () {
-  const SHEET_ID = "1wb01z7PQGZoyW09fYHrVkDX8WXDG7zI9-9TPWPvmDlU";
-  window.handleSheetSongs = function (json) {
-    if (!json.table) return;
-    const cols = json.table.cols.map(c => (c.label || "").trim().toLowerCase());
-    const t = cols.indexOf("title"), c = cols.indexOf("cat"), l = cols.indexOf("lyrics");
-    if (t < 0 || l < 0) return; // Songs tab nahi mila to kuch mat dikhao
-    const val = (r, i) => (i >= 0 && r.c[i]) ? String(r.c[i].f ?? r.c[i].v ?? "") : "";
-    const clean = s => s.replace(/[<>&"\\]/g, "");
-    json.table.rows.forEach((r, n) => {
-      const title = clean(val(r, t)).trim();
-      let lyrics = clean(val(r, l)).replace(/\|/g, "\n").trim();
-      if (!lyrics.includes("\n")) lyrics = lyrics.replace(/(\(\d\))\s*/g, "$1\n").trim();
-      if (title && lyrics) sauraSongsData.push({ id: 100000 + n, title: title, cat: val(r, c).trim() || "Songs", lyrics: lyrics });
-    });
-    applySongFilters();
-    // tab ke upar wali ginti update karo
-    document.querySelectorAll("button, .tab-btn").forEach(b => {
-      b.childNodes.forEach(x => {
-        if (x.nodeType === 3 || !x.children.length) x.textContent = x.textContent.replace(/(Songs|All) \(349\)/, "$1 (" + sauraSongsData.length + ")");
+  const FB_SONGS_URL = "https://my-hellping-default-rtdb.firebaseio.com/songs.json";
+  const CACHE_KEY = "soura_fb_songs_v1";
+  const BASE_COUNT = sauraSongsData.length;
+
+  function mergeFirebaseSongs(list) {
+    sauraSongsData.length = BASE_COUNT;
+    list.forEach((s, i) => {
+      sauraSongsData.push({
+        id: 100000 + i, // 100000+ taaki "New Songs" filter mein turant dikhe
+        title: s.title || ("Song No." + (BASE_COUNT + i + 1)),
+        cat: ["Songs", "Sanenken", "Special"].includes(s.cat) ? s.cat : "Songs",
+        lyrics: s.lyrics || ""
       });
     });
-  };
-  const s = document.createElement("script");
-  s.src = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:json;responseHandler:handleSheetSongs&sheet=Songs&headers=1&t=" + Date.now();
-  document.body.appendChild(s);
-})();
 
+    const total = sauraSongsData.length;
+    const newCount = list.length;
+
+    const tabBtn = document.getElementById("tabBtnSongs");
+    if (tabBtn) tabBtn.textContent = `Songs (${total})`;
+
+    const allChip = document.querySelector('#songCatBar .s-chip[data-sc="all"]');
+    if (allChip) allChip.textContent = `All (${total})`;
+
+    const newChip = document.querySelector('#songCatBar .s-chip[data-sc="new"]');
+    if (newChip) newChip.innerHTML = `&#127381; New Songs (${newCount})`;
+
+    if (typeof activeTabName !== "undefined" && activeTabName === "songs") {
+      applySongFilters();
+    } else if (typeof activeTabName !== "undefined" && activeTabName === "favorites") {
+      renderDedicatedFavorites();
+    }
+  }
+
+  // 1. Offline cache se turant load karo
+  try {
+    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
+    if (Array.isArray(cached) && cached.length) mergeFirebaseSongs(cached);
+  } catch (e) {}
+
+  // 2. Online hone par Firebase se fresh songs fetch karo
+  async function loadFirebaseSongs() {
+    if (!navigator.onLine) return;
+    try {
+      const res = await fetch(FB_SONGS_URL + "?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = data ? Object.values(data).filter(s => s && (s.title || s.lyrics)) : [];
+      localStorage.setItem(CACHE_KEY, JSON.stringify(list));
+      mergeFirebaseSongs(list);
+    } catch (e) {}
+  }
+
+  // Songs tab kholne par bhi latest songs check karega
+  const prevSwitchTab = window.switchTab;
+  if (typeof prevSwitchTab === "function") {
+    window.switchTab = function (tabName, btn) {
+      prevSwitchTab(tabName, btn);
+      if (tabName === "songs") loadFirebaseSongs();
+    };
+  }
+
+  loadFirebaseSongs();
+})();
 </script>
 </body>
 </html>

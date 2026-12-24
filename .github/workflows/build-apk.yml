@@ -20,15 +20,99 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Encrypt index.html to index.enc
+        env:
+          SECRET_KEY: ${{ secrets.INDEX_KEY }}
+        run: |
+          pip install pycryptodome
+          python -c "
+          import os, base64, hashlib
+          from Crypto.Cipher import AES
+          from Crypto.Util.Padding import pad
+          from Crypto.Random import get_random_bytes
+
+          key = hashlib.sha256(os.environ['SECRET_KEY'].encode()).digest()
+          iv = get_random_bytes(16)
+          with open('index.html', 'rb') as f:
+              data = f.read()
+          cipher = AES.new(key, AES.MODE_CBC, iv)
+          encrypted = iv + cipher.encrypt(pad(data, AES.block_size))
+          os.makedirs('www', exist_ok=True)
+          with open('www/index.enc', 'wb') as f:
+              f.write(base64.b64encode(encrypted))
+          "
+
       - name: Create Android project
         run: |
-          mkdir www
-          cp index.html www/index.html
           npm init -y
           npm install @capacitor/core@8 @capacitor/android@8
           npm install -D @capacitor/cli@8
           npx cap init "Danardi Ol" com.apofficial.danardiol --web-dir=www
           npx cap add android
+
+      - name: Inject Decrypt Loader into MainActivity
+        env:
+          SECRET_KEY: ${{ secrets.INDEX_KEY }}
+        run: |
+          cat <<EOF > android/app/src/main/java/com/apofficial/danardiol/MainActivity.java
+          package com.apofficial.danardiol;
+
+          import android.os.Bundle;
+          import android.util.Base64;
+          import com.getcapacitor.BridgeActivity;
+          import java.io.ByteArrayOutputStream;
+          import java.io.InputStream;
+          import java.nio.charset.StandardCharsets;
+          import java.security.MessageDigest;
+          import java.util.Arrays;
+          import javax.crypto.Cipher;
+          import javax.crypto.spec.IvParameterSpec;
+          import javax.crypto.spec.SecretKeySpec;
+
+          public class MainActivity extends BridgeActivity {
+              private static final String SECRET_KEY = "${SECRET_KEY}";
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  try {
+                      InputStream is = getAssets().open("public/index.enc");
+                      ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                      byte[] buffer = new byte[4096];
+                      int len;
+                      while ((len = is.read(buffer)) != -1) {
+                          baos.write(buffer, 0, len);
+                      }
+                      is.close();
+
+                      byte[] raw = Base64.decode(baos.toString("UTF-8").trim(), Base64.DEFAULT);
+                      byte[] iv = Arrays.copyOfRange(raw, 0, 16);
+                      byte[] ciphertext = Arrays.copyOfRange(raw, 16, raw.length);
+
+                      byte[] keyBytes = MessageDigest.getInstance("SHA-256")
+                              .digest(SECRET_KEY.getBytes(StandardCharsets.UTF_8));
+                      SecretKeySpec keySpec = new SecretKeySpec(keyBytes, "AES");
+                      Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+                      cipher.init(Cipher.DECRYPT_MODE, keySpec, new IvParameterSpec(iv));
+
+                      String decryptedHtml = new String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8);
+                      this.bridge.getWebView().loadDataWithBaseURL(
+                              "file:///android_asset/public/",
+                              decryptedHtml,
+                              "text/html",
+                              "UTF-8",
+                              null
+                      );
+                  } catch (Exception e) {
+                      e.printStackTrace();
+                  }
+              }
+          }
+          EOF
 
       - name: App icon and splash
         run: |

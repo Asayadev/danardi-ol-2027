@@ -20,34 +20,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Encrypt index.html to index.enc
-        env:
-          SECRET_KEY: ${{ secrets.INDEX_KEY }}
-        run: |
-          pip install pycryptodome
-          python -c "
-          import os, base64, hashlib
-          from Crypto.Cipher import AES
-          from Crypto.Util.Padding import pad
-          from Crypto.Random import get_random_bytes
-
-          key = hashlib.sha256(os.environ['SECRET_KEY'].encode()).digest()
-          iv = get_random_bytes(16)
-          with open('index.html', 'rb') as f:
-              data = f.read()
-          cipher = AES.new(key, AES.MODE_CBC, iv)
-          encrypted = iv + cipher.encrypt(pad(data, AES.block_size))
-          os.makedirs('www', exist_ok=True)
-          with open('www/index.enc', 'wb') as f:
-              f.write(base64.b64encode(encrypted))
-          "
-
       - name: Create Android project
         run: |
+          mkdir -p www
+          cp index.enc www/index.enc
           npm init -y
           npm install @capacitor/core@8 @capacitor/android@8
           npm install -D @capacitor/cli@8

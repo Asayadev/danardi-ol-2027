@@ -1142,6 +1142,55 @@
 .bvp-btn-push{width:100%;border:0;background:#0f5c5e;color:#fff;border-radius:12px;padding:13px;font-weight:800;font-size:1rem;cursor:pointer}
 
 </style>
+<script>
+/* Bible tez load: file phone me save rehti hai, aur decrypt bina ruke hota hai */
+(function () {
+  const WEEK = 7 * 24 * 3600 * 1000;
+  window.__bibleGet = async function (url) {
+    let cache = null, old = null;
+    try { cache = await caches.open("danardi-bible-v1"); old = await cache.match(url); } catch (e) {}
+    const download = async () => {
+      const res = await fetch(url, { cache: "no-store" });
+      if (res.ok && cache) {
+        const body = await res.clone().blob();
+        await cache.put(url, new Response(body, { headers: { "x-saved": String(Date.now()) } })).catch(() => {});
+      }
+      return res;
+    };
+    if (!old) return download();
+    // Purani copy turant do; hafte bhar se purani ho to peeche se nayi le aao
+    if (Date.now() - Number(old.headers.get("x-saved")) > WEEK) download().catch(() => {});
+    return old;
+  };
+
+  const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const rot = (x, n) => (x >>> n) | (x << (32 - n));
+  // SHA-256(key 32 + iv 16 + counter 4) ek hi block me aata hai
+  window.__bibleXor = function (key, iv, ct, plain) {
+    const block = new Uint8Array(64), view = new DataView(block.buffer), w = new Uint32Array(64);
+    block.set(key, 0); block.set(iv, 32); block[52] = 0x80; view.setUint32(60, 52 * 8);
+    for (let counter = 0, pos = 0; pos < ct.length; counter++) {
+      view.setUint32(48, counter);
+      for (let i = 0; i < 16; i++) w[i] = view.getUint32(i * 4);
+      for (let i = 16; i < 64; i++) {
+        const x = w[i - 15], y = w[i - 2];
+        w[i] = w[i - 16] + (rot(x, 7) ^ rot(x, 18) ^ (x >>> 3)) + w[i - 7] + (rot(y, 17) ^ rot(y, 19) ^ (y >>> 10));
+      }
+      const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+        const t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      const out = [a, b, c, d, e, f, g, h];
+      for (let i = 0; i < 32 && pos < ct.length; i++, pos++) {
+        plain[pos] = ct[pos] ^ (((H[i >> 2] + out[i >> 2]) >>> (24 - 8 * (i % 4))) & 255);
+      }
+    }
+  };
+})();
+</script>
 </head>
 <body>
 
@@ -1399,15 +1448,35 @@
   <section id="tab-bible" class="tab-view">
     <div class="info-card" style="border-left:5px solid #047857;">
       <div class="sec-title" style="background:linear-gradient(135deg,#0f172a,#047857);">MULTI-LANG BIBLE (OD / EN / HI)</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;"> 
-        <input id="bibleSearchInput" class="bvp-input" type="text" placeholder="Search word / book / ch:v (OD/EN/HI)..." oninput="renderBibleChapter()" style="margin-bottom:10px;">
-        <select id="bibleBookSel" style="flex:2;min-width:160px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></select>
-        <select id="bibleChSel" style="flex:1;min-width:90px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></select>
+      <div id="bp" style="display:grid;gap:10px;margin-bottom:12px;">
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="bvp-pill bp-mode active" data-m="main">Odia / English / Hindi</button>
+          <button type="button" class="bvp-pill bp-mode" data-m="soura">Soura Bible</button>
+        </div>
+        <div class="bvp-pills">
+          <button type="button" class="bvp-pill bp-t active" data-t="all">All (66)</button>
+          <button type="button" class="bvp-pill bp-t" data-t="ot">Old Test.</button>
+          <button type="button" class="bvp-pill bp-t" data-t="nt">New Test.</button>
+        </div>
+        <select id="bpBook" class="bvp-select" aria-label="Book"></select>
+        <div class="bvp-row3">
+          <select id="bpCh" class="bvp-select" aria-label="Chapter"></select>
+          <select id="bpV" class="bvp-select" aria-label="Verse"></select>
+          <input id="bpEnd" class="bvp-input" type="number" min="1" placeholder="Tak" aria-label="Aakhri verse">
+        </div>
+        <div class="bvp-preview"><span id="bpRef">...</span><span id="bpMax" style="color:#64748b;font-size:.85rem;"></span></div>
+        <button type="button" id="bpAdd" class="bvp-btn-sec">+ List me jodein</button>
+        <button type="button" id="bpPush" class="bvp-btn-push">📡 Push Verse to Live</button>
+        <button type="button" id="bpClear" class="bvp-btn-sec" style="color:#b91c1c" hidden>Clear all</button>
+        <div id="bpList" style="display:grid;gap:6px;max-height:130px;overflow-y:auto;"></div>
+        <select id="bibleBookSel" hidden></select>
+        <select id="bibleChSel" hidden></select>
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-weight:700;">
         <label><input type="checkbox" id="chkOd" checked onchange="renderBibleChapter()"> Odia</label>
         <label><input type="checkbox" id="chkEn" checked onchange="renderBibleChapter()"> English</label>
         <label><input type="checkbox" id="chkHi" onchange="renderBibleChapter()"> Hindi</label>
+        <label><input type="checkbox" id="chkSr" onchange="renderBibleChapter()"> Soura</label>
       </div>
       <div id="bibleVersesBox" style="display:grid;gap:8px;">Index load ho raha hai...</div>
     </div>
@@ -4089,74 +4158,111 @@ const FIREBASE_CONFIG = {
   const names = "Aparmangatan|Hanagod|Lebi|Danisam|B.Juana|Josua|Bitsara|Rut|1Samuel|2Samuel|1Raja|2Raja|1Birinda|2Birinda|Ejra|Nihimiya|Estor|Ayob|Saneken|Bangsa Hanang|Hanangber|Solomon a kaninken|Jisaiya|Jirimiya|Edana|Ejikel|Daniel|Oseya|Joel|Amos|Obodiya|Jonas|Mika|Naum|Obakkuk|Jepaniya|Agaya|Jikhoriya|Malaki|Mattiu|Mark|Luk|John|Anappai|Romi|1Korinti|2Korinti|Galati|Episi|Pilippi|Kolosi|1Tesolonikia|2Tesolonikia|1Timoti|2Timoti|Titos|Pilemon|Ebri|Jakuban|1Pitor|2Pitor|1Jon|2Jon|3Jon|Juda|Anabpungge".split("|");
   const verses = "31 25 24 26 32 22 24 22 29 32 32 20 18 24 21 16 27 33 38 18 34 24 20 67 34 35 46 22 35 43 55 32 20 31 29 43 36 30 23 23 57 38 34 34 28 34 31 22 33 26|22 25 22 31 23 30 25 32 35 29 10 51 22 31 27 36 16 27 25 26 36 31 33 18 40 37 21 43 46 38 18 35 23 35 35 38 29 31 43 38|17 16 17 35 19 30 38 36 24 20 47 8 59 57 33 34 16 30 37 27 24 33 44 23 55 46 34|54 34 51 49 31 27 89 26 23 36 35 16 33 45 41 50 13 32 22 29 35 41 30 25 18 65 23 31 40 16 54 42 56 29 34 13|46 37 29 49 33 25 26 20 29 22 32 32 18 29 23 22 20 22 21 20 23 30 25 22 19 19 26 68 29 20 30 52 29 12|18 24 17 24 15 27 26 35 27 43 23 24 33 15 63 10 18 28 51 9 45 34 16 33|36 23 31 24 31 40 25 35 57 18 40 15 25 20 20 31 13 31 30 48 25|22 23 18 22|28 36 21 22 12 21 17 22 27 27 15 25 23 52 35 23 58 30 24 42 15 23 29 22 44 25 12 25 11 31 13|27 32 39 12 25 23 29 18 13 19 27 31 39 33 37 23 29 33 43 26 22 51 39 25|53 46 28 34 18 38 51 66 28 29 43 33 34 31 34 34 24 46 21 43 29 53|18 25 27 44 27 33 20 29 37 36 21 21 25 29 38 20 41 37 37 21 26 20 37 20 30|54 55 24 43 26 81 40 40 44 14 47 40 14 17 29 43 27 17 19 8 30 19 32 31 31 32 34 21 30|17 18 17 22 14 42 22 18 31 19 23 16 22 15 19 14 19 34 11 37 20 12 21 27 28 23 9 27 36 27 21 33 25 33 27 23|11 70 13 24 17 22 28 36 15 44|11 20 32 23 19 19 73 18 38 39 36 47 31|22 23 15 17 14 14 10 17 32 3|22 13 26 21 27 30 21 22 35 22 20 25 28 22 35 22 16 21 29 29 34 30 17 25 6 14 23 28 25 31 40 22 33 37 16 33 24 41 30 24 34 17|6 12 8 8 12 10 17 9 20 18 7 8 6 7 5 11 15 50 14 9 13 31 6 10 22 12 14 9 11 12 24 11 22 22 28 12 40 22 13 17 13 11 5 26 17 11 9 14 20 23 19 9 6 7 23 13 11 11 17 12 8 12 11 10 13 20 7 35 36 5 24 20 28 23 10 12 20 72 13 19 16 8 18 12 13 17 7 18 52 17 16 15 5 23 11 13 12 9 9 5 8 28 22 35 45 48 43 13 31 7 10 10 9 8 18 19 2 29 176 7 8 9 4 8 5 6 5 6 8 8 3 18 3 3 21 26 9 8 24 13 10 7 12 15 21 10 20 14 9 6|33 22 35 27 23 35 27 36 18 32 31 28 25 35 33 33 28 24 29 30 31 29 35 34 28 28 27 28 27 33 31|18 26 22 16 20 12 29 17 18 20 10 14|17 17 11 16 16 13 13 14|31 22 26 6 30 13 25 22 21 34 16 6 22 32 9 14 14 7 25 6 17 25 18 23 12 21 13 29 24 33 9 20 24 17 10 22 38 22 8 31 29 25 28 28 25 13 15 22 26 11 23 15 12 17 13 12 21 14 21 22 11 12 19 12 25 24|19 37 25 31 31 30 34 22 26 25 23 17 27 22 21 21 27 23 15 18 14 30 40 10 38 24 22 17 32 24 40 44 26 22 19 32 21 28 18 16 18 22 13 30 5 28 7 47 39 46 64 34|22 22 66 22 22|28 10 27 17 17 14 27 18 11 22 25 28 23 23 8 63 24 32 14 49 32 31 49 27 17 21 36 26 21 26 18 32 33 31 15 38 28 23 29 49 26 20 27 31 25 24 23 35|21 49 30 37 31 28 28 27 27 21 45 13|11 23 5 19 15 11 16 14 17 15 12 14 16 9|20 32 21|15 16 15 13 27 14 17 14 15|21|17 10 10 11|16 13 12 13 15 16 20|15 13 19|17 20 19|18 15 20|15 23|21 13 10 14 11 15 14 23 17 12 17 14 9 21|14 17 18 6|25 23 17 25 48 34 29 34 38 42 30 50 58 36 39 28 27 35 30 34 46 46 39 51 46 75 66 20|45 28 35 41 43 56 37 38 50 52 33 44 37 72 47 20|80 52 38 44 39 49 50 56 62 42 54 59 35 35 32 31 37 43 48 47 38 71 56 53|51 25 36 54 47 71 53 59 41 42 57 50 38 31 27 33 26 40 42 31 25|26 47 26 37 42 15 60 40 43 48 30 25 52 28 41 40 34 28 41 38 40 30 35 27 27 32 44 31|32 29 31 25 21 23 25 39 33 21 36 21 14 23 33 27|31 16 23 21 13 20 40 13 27 33 34 31 13 40 58 24|24 17 18 18 21 18 16 24 15 18 33 21 14|24 21 29 31 26 18|23 22 21 32 33 24|30 30 21 23|29 23 25 18|10 20 13 18 28|12 17 18|20 15 16 16 25 21|18 26 17 22|16 15 15|25|14 18 19 16 14 20 28 13 28 39 40 29 25|27 26 18 17 20|25 25 22 19 14|21 22 18|10 29 24 21 21|13|14|25|20 29 22 11 14 17 17 13 21 11 19 17 18 20 8 21 18 24 21 15 27 21".split("|").map(r => r.split(" ").map(Number));
   const box = document.createElement("div");
-  box.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px";
-  const css = "padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:.9rem;min-width:0;";
-  const [book, chap, verse] = ["flex:1 1 100%", "flex:1", "flex:1"].map(f => {
-    const s = document.createElement("select");
-    s.style.cssText = css + f;
-    box.appendChild(s);
-    return s;
-  });
-  [["Old Testament", 0, 39], ["New Testament", 39, 66]].forEach(([label, a, b]) => {
-    const g = document.createElement("optgroup");
-    g.label = label;
-    for (let i = a; i < b; i++) g.appendChild(new Option(names[i], i));
-    book.appendChild(g);
-  });
-  const push = document.createElement("button");
-  push.className = "btn-pill";
-  push.style.cssText = "flex:1 1 100%;padding:9px";
-  push.textContent = "Push Verse to Live";
-  box.appendChild(push);
-  const fill = (s, n) => { s.length = 0; for (let i = 1; i <= n; i++) s.add(new Option(i, i)); };
-  const fillVerse = () => fill(verse, verses[book.value][chap.value - 1]);
-  book.onchange = () => { fill(chap, verses[book.value].length); fillVerse(); };
-  chap.onchange = fillVerse;
-  book.onchange();
-  const input = document.getElementById("liveVerseInput");
-  const to = document.createElement("select");
-  to.style.cssText = css + "flex:1";
-  verse.after(to);
-  const add = document.createElement("button");
-  add.className = "btn-pill amber";
-  add.style.cssText = "flex:1;padding:9px";
-  add.textContent = "+ List me jodein";
-  const clear = document.createElement("button");
-  clear.className = "toggle-all-btn";
-  clear.textContent = "Clear";
-  const shown = document.createElement("div");
-  shown.style.cssText = "flex:1 1 100%;white-space:pre-wrap;font-size:.86rem;font-weight:700";
-  push.before(shown, add, clear);
-  const row = document.createElement("div");
-  row.style.cssText = "flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px";
-  chap.before(row);
-  [["Chapter", chap], ["Verse", verse], ["Tak (end)", to]].forEach(([text, sel]) => {
-    const label = document.createElement("label");
-    label.style.cssText = "font-size:.75rem;font-weight:800;color:#92400e;min-width:0";
-    sel.style.cssText = css + "display:block;width:100%;padding:8px 4px;font-size:1rem";
-    label.append(text, sel);
-    row.appendChild(label);
-  });
+  box.style.cssText = "border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;background:#fff;margin-bottom:10px";
+  box.innerHTML = `
+    <div class="bvp-head"><span>📖 Bible Verse Picker</span></div>
+    <div class="bvp-body" style="padding:12px">
+      <div class="bvp-pills">
+        <button type="button" class="bvp-pill active">All (66)</button>
+        <button type="button" class="bvp-pill">Old Test.</button>
+        <button type="button" class="bvp-pill">New Test.</button>
+      </div>
+      <select class="bvp-select" aria-label="Book"></select>
+      <div class="bvp-row3">
+        <select class="bvp-select" aria-label="Chapter"></select>
+        <select class="bvp-select" aria-label="Verse"></select>
+        <input class="bvp-input" type="number" min="1" placeholder="Tak" aria-label="Aakhri verse">
+      </div>
+      <select class="bvp-select bvp-lang" aria-label="Live me bhasha">
+        <option value="od">Live me: Odia</option>
+        <option value="en">Live me: English</option>
+        <option value="hi">Live me: Hindi</option>
+      </select>
+      <div class="bvp-preview"><span></span><span style="color:#64748b;font-size:.85rem"></span></div>
+      <div style="white-space:pre-wrap;font-size:.86rem;font-weight:700"></div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="bvp-btn-sec">+ List me jodein</button>
+        <button type="button" class="bvp-btn-sec" style="width:auto" hidden>Clear</button>
+      </div>
+      <button type="button" class="bvp-btn-push">📡 Push Verse to Live</button>
+    </div>`;
+  const pills = [...box.querySelectorAll(".bvp-pill")];
+  const [book, chap, verse] = box.querySelectorAll("select");
+  const to = box.querySelector("input");
+  const [refLabel, maxLabel] = box.querySelector(".bvp-preview").children;
+  const shown = box.querySelector(".bvp-preview").nextElementSibling;
+  const [add, clear] = box.querySelectorAll(".bvp-btn-sec");
+  const push = box.querySelector(".bvp-btn-push");
   let list = [];
-  const fillTo = () => {
-    to.length = 0;
-    for (let i = Number(verse.value); i <= verses[book.value][chap.value - 1]; i++) to.add(new Option(i, i));
+
+  const max = () => Number(verses[book.value][chap.value - 1]);
+  const end = () => Math.min(max(), Math.max(Number(verse.value), Math.floor(Number(to.value)) || 0));
+  const ref = () => names[book.value] + " " + chap.value + ":" + verse.value + (end() > Number(verse.value) ? "-" + end() : "");
+  const preview = () => { refLabel.textContent = ref(); maxLabel.textContent = "Max v." + max(); };
+  const fillVerse = () => {
+    verse.length = 0;
+    for (let i = 1; i <= max(); i++) verse.add(new Option("V: " + i, i));
+    to.value = "";
+    to.max = max();
+    preview();
   };
-  const ref = () => names[book.value] + " " + chap.value + ":" + verse.value + (to.value !== verse.value ? "-" + to.value : "");
-  verse.onchange = fillTo;
-  book.addEventListener("change", fillTo);
-  chap.addEventListener("change", fillTo);
-  fillTo();
-  add.onclick = () => { if (!list.includes(ref())) list.push(ref()); shown.textContent = list.join("\n"); };
-  clear.onclick = () => { list = []; shown.textContent = ""; };
-  push.onclick = () => {
-    if (list.length) {
-      window.danardiLive.pushText(list.join("\n"), true);
-      list = []; shown.textContent = "";
-    } else {
-      window.danardiLive.pushText(ref(), false);
+  const fillChap = () => {
+    chap.length = 0;
+    verses[book.value].forEach((_, i) => chap.add(new Option("Ch: " + (i + 1), i + 1)));
+    fillVerse();
+  };
+  const fillBooks = (a, b) => {
+    book.length = 0;
+    for (let i = a; i < b; i++) book.add(new Option(names[i], i));
+    fillChap();
+  };
+  pills.forEach((p, i) => p.onclick = () => {
+    pills.forEach(x => x.classList.toggle("active", x === p));
+    fillBooks(...[[0, 66], [0, 39], [39, 66]][i]);
+  });
+  book.onchange = fillChap;
+  chap.onchange = fillVerse;
+  verse.onchange = to.oninput = preview;
+  const showList = () => { shown.textContent = list.join("\n"); clear.hidden = !list.length; };
+  const lang = box.querySelector(".bvp-lang");
+  // "list" me reference ke saath book/chapter/verse bhi rakho, taaki push par text aa sake
+  const picks = new Map();
+  const current = () => ({ ref: ref(), book: Number(book.value), ch: chap.value, from: Number(verse.value), to: end() });
+  async function withText(p) {
+    const index = await window.__fetchBibleEnc("index.json");
+    const data = await window.__fetchBibleEnc(index[p.book].file);
+    const lines = data.chapters[p.ch]
+      .filter(v => v.v >= p.from && v.v <= p.to && v[lang.value])
+      .map(v => v.v + ". " + v[lang.value]);
+    if (!lines.length) throw new Error("text nahi mila");
+    return p.ref + "\n" + lines.join("\n");
+  }
+  add.onclick = () => {
+    if (!list.includes(ref())) { list.push(ref()); picks.set(ref(), current()); }
+    showList();
+  };
+  clear.onclick = () => { list = []; showList(); };
+  push.onclick = async () => {
+    const items = list.length ? list.map(r => picks.get(r)) : [current()];
+    push.disabled = true;
+    push.textContent = "Bhej rahe hain...";
+    let missed = false;
+    try {
+      for (const p of items) {
+        let text = p.ref;
+        try { text = await withText(p); } catch (e) { missed = true; }
+        await window.danardiLive.pushText(text, false);
+      }
+      list = []; showList();
+      if (missed) alert("Verse ka text load nahi hua, sirf reference bheja gaya. Internet check karein.");
+    } finally {
+      push.disabled = false;
+      push.textContent = "📡 Push Verse to Live";
     }
   };
+  fillBooks(0, 66);
+  showList();
+  const input = document.getElementById("liveVerseInput");
   input.parentElement.before(box);
 })();
 </script>
@@ -4844,19 +4950,7 @@ const FIREBASE_CONFIG = {
     sp.appendChild(btn);
   }
 
-  const prevSwitch = window.switchTab;
-  if (prevSwitch) {
-    window.switchTab = function (tabName, btn) {
-      prevSwitch(tabName, btn);
-      if (tabName === "bible") {
-        loadBibleIndex().catch(err => {
-          if ($("bibleVersesBox")) {
-            $("bibleVersesBox").textContent = "ENC load/decrypt error: " + (err && err.message ? err.message : err);
-          }
-        });
-      }
-    };
-  }
+  // Bible tab ka loading neeche wala loader karta hai; yahan dobara download nahi
 })();
 </script>
   <script>
@@ -4880,6 +4974,16 @@ const FIREBASE_CONFIG = {
     const dk = new Uint8Array(bits);
     return { encKey: dk.slice(0, 32), macKey: dk.slice(32, 64) };
   }
+  const pbkdfCache = new Map();
+
+async function getDerivedKeysCached(passphrase, salt) {
+  const keyId = passphrase + "|" + Array.from(salt).join(",");
+  if (pbkdfCache.has(keyId)) return pbkdfCache.get(keyId);
+  const derived = await pbkdf2Sha256_64(passphrase, salt, 150000);
+  pbkdfCache.set(keyId, derived);
+  return derived;
+}
+
   async function hmacSha256(macKey, msg) {
     const k = await crypto.subtle.importKey("raw", macKey, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
     return new Uint8Array(await crypto.subtle.sign("HMAC", k, msg));
@@ -4905,25 +5009,28 @@ const FIREBASE_CONFIG = {
     if (diff !== 0) throw new Error("HMAC mismatch / wrong key");
 
     const plain = new Uint8Array(ct.length);
-    let counter = 0, pos = 0;
-    while (pos < ct.length) {
-      const ctr = new Uint8Array(4);
-      new DataView(ctr.buffer).setUint32(0, counter++, false);
-      const block = await sha256Bytes(concatBytes(encKey, iv, ctr));
-      for (let i = 0; i < block.length && pos < ct.length; i++, pos++) plain[pos] = ct[pos] ^ block[i];
-    }
+    window.__bibleXor(encKey, iv, ct, plain);
     return JSON.parse(new TextDecoder().decode(plain));
   }
 
-  async function fetchEnc(fileName) {
+  function fetchEnc(fileName) {
+    const shared = window.__encShared || (window.__encShared = new Map());
+    if (!shared.has(fileName)) {
+      shared.set(fileName, fetchEncNow(fileName).catch(e => { shared.delete(fileName); throw e; }));
+    }
+    return shared.get(fileName);
+  }
+  async function fetchEncNow(fileName) {
     const encName = String(fileName).replace(/\.json$/i, ".enc");
     if (ramCache.has(encName)) return ramCache.get(encName);
-    const res = await fetch(ENC_BASE + encName, { cache: "no-store" });
+    const res = await window.__bibleGet(ENC_BASE + encName);
     if (!res.ok) throw new Error("HTTP " + res.status + " (" + encName + ")");
     const data = await decryptBibleEnc(await res.text(), ENC_KEY);
     ramCache.set(encName, data);
     return data;
   }
+
+  window.__fetchBibleEnc = fetchEnc;
 
   async function loadBibleBook(indexPos) {
     const meta = bibleIndex[indexPos];
@@ -4966,6 +5073,7 @@ const FIREBASE_CONFIG = {
   async function initBibleEnc() {
     if (bibleIndex.length) return;
     bibleIndex = await fetchEnc("index.json");
+    window.__bibleIndex = bibleIndex;
     const bookSel = $("bibleBookSel");
     if (bookSel) {
       bookSel.innerHTML = bibleIndex.map((b, i) =>
@@ -4983,6 +5091,430 @@ const FIREBASE_CONFIG = {
       initBibleEnc().catch(err => {
         if ($("bibleVersesBox")) $("bibleVersesBox").textContent = "ENC error: " + (err?.message || err);
       });
+    }
+  };
+})();
+    (function () {
+  const $ = id => document.getElementById(id);
+  let pickerTestament = "all";
+
+  function getBookList() {
+    if (Array.isArray(window.__bibleIndex) && window.__bibleIndex.length) {
+      return window.__bibleIndex.map((b, idx) => ({
+        idx,
+        name: b.book || b.name || `Book ${idx + 1}`,
+        chapters: Number(b.chapters) || 1,
+        testament: idx < 39 ? "ot" : "nt"
+      }));
+    }
+    const sel = $("bibleBookSel");
+    if (!sel) return [];
+    return [...sel.options].map((opt, idx) => ({
+      idx: Number(opt.value) || idx,
+      name: opt.textContent || `Book ${idx + 1}`,
+      chapters: 1,
+      testament: idx < 39 ? "ot" : "nt"
+    }));
+  }
+
+  window.setPickerTestament = function (t, btn) {
+    pickerTestament = t || "all";
+    document.querySelectorAll(".bvp-pill").forEach(p => p.classList.toggle("active", p === btn));
+    window.filterPickerBooks();
+  };
+
+  window.filterPickerBooks = function () {
+    const q = ($("bvpSearch")?.value || "").trim().toLowerCase();
+    const sel = $("bvpBook");
+    if (!sel) return;
+
+    const books = getBookList().filter(b => {
+      if (pickerTestament === "ot" && b.testament !== "ot") return false;
+      if (pickerTestament === "nt" && b.testament !== "nt") return false;
+      if (!q) return true;
+      return b.name.toLowerCase().includes(q) || String(b.idx + 1) === q;
+    });
+
+    sel.innerHTML = books.map(b =>
+      `<option value="${b.idx}">${b.name}</option>`
+    ).join("") || `<option value="">Koi book nahi mili</option>`;
+
+    window.onPickerBookChange();
+  };
+
+  window.onPickerBookChange = function () {
+    const bookIdx = Number($("bvpBook")?.value);
+    const chSel = $("bvpCh");
+    if (!chSel || Number.isNaN(bookIdx)) return;
+
+    const books = getBookList();
+    const meta = books.find(b => b.idx === bookIdx);
+    const totalCh = meta ? Math.max(1, meta.chapters) : 1;
+
+    chSel.innerHTML = Array.from({ length: totalCh }, (_, i) =>
+      `<option value="${i + 1}">Ch: ${i + 1}</option>`
+    ).join("");
+
+    window.onPickerChapterChange();
+  };
+
+  window.onPickerChapterChange = function () {
+    const vSel = $("bvpVStart");
+    if (!vSel) return;
+    // Default 50 verses dropdown; jab book decrypt ho jaye toh actual verse count use kar sakte hain
+    const maxV = 50;
+    vSel.innerHTML = Array.from({ length: maxV }, (_, i) =>
+      `<option value="${i + 1}">V: ${i + 1}</option>`
+    ).join("");
+    if ($("bvpMaxLabel")) $("bvpMaxLabel").textContent = "Max v. " + maxV;
+    window.updatePickerPreview();
+  };
+
+  window.updatePickerPreview = function () {
+    const bookIdx = Number($("bvpBook")?.value);
+    const books = getBookList();
+    const meta = books.find(b => b.idx === bookIdx);
+    const bookName = meta ? meta.name : "Mattiu";
+    const ch = $("bvpCh")?.value || "1";
+    const v1 = $("bvpVStart")?.value || "1";
+    const v2 = ($("bvpVEnd")?.value || "").trim();
+    const ref = `${bookName} ${ch}:${v1}${v2 && Number(v2) > Number(v1) ? "-" + v2 : ""}`;
+    if ($("bvpRefLabel")) $("bvpRefLabel").textContent = ref;
+  };
+
+  // Jab initBibleEnc mein bibleIndex load ho, tab window.__bibleIndex set kar dena
+  const origOpen = window.openBiblePicker;
+  window.openBiblePicker = function () {
+    if (origOpen) origOpen();
+    window.filterPickerBooks();
+  };
+})();
+</script>
+  
+<script>
+/* Bible tab ka Verse Picker: purane hidden selects aur verse list ke upar chalta hai */
+(function () {
+  const $ = id => document.getElementById(id);
+  const src = $("bibleBookSel"), srcCh = $("bibleChSel"), box = $("bibleVersesBox");
+  const NAMES = { 0: "Aparamangtan", 39: "Mattiu", 40: "Mark", 41: "Luko", 42: "Jahon", 43: "Anappai" };
+  let test = "all", ranged = false;
+  const queue = [];
+  const cards = () => [...box.querySelectorAll(".sub-box")];
+  const opt = (v, t) => new Option(t, v);
+
+  const soura = () => $("chkSr").checked;
+  function fillBooks() {
+    const list = [...src.options].map((o, i) => ({ o, i }))
+      .filter(x => !soura() || window.__souraBooks[x.i])
+      .filter(x => test === "all" || (test === "ot" ? x.i < 39 : x.i >= 39));
+    $("bpBook").replaceChildren(...list.map(x => {
+      const name = x.o.textContent.replace(/\s*\(\d+ ch\)$/, "");
+      return opt(x.o.value, soura() ? window.__souraBooks[x.i] : NAMES[x.i] ? NAMES[x.i] + " — " + name : name);
+    }));
+    if (list.some(x => x.o.value === src.value)) $("bpBook").value = src.value;
+  }
+
+  function filterSoura() {
+    const { start, end } = range();
+    document.querySelectorAll("#souraBibleBox .sub-box .ref-line span").forEach(el => {
+      const n = Number(el.textContent.split(":").pop());
+      el.closest(".sub-box").style.display = !ranged || (n >= start && n <= end) ? "" : "none";
+    });
+  }
+  document.addEventListener("soura-ready", filterSoura);
+
+  function range() {
+    const n = cards().length;
+    const start = Number($("bpV").value) || 1;
+    const typed = Number($("bpEnd").value) || start;
+    return { start, end: Math.min(n || 1, Math.max(start, typed)) };
+  }
+
+  function label() {
+    const book = $("bpBook").selectedOptions[0];
+    if (!book) return "";
+    const { start, end } = range();
+    return book.textContent.split(" — ")[0] + " " + srcCh.value + ":" + start + (end > start ? "-" + end : "");
+  }
+
+  function show() {
+    const { start, end } = range();
+    cards().forEach((c, i) => c.style.display = !ranged || (i + 1 >= start && i + 1 <= end) ? "" : "none");
+    $("bpRef").textContent = label();
+    filterSoura();
+  }
+
+  // Verse list dobara bane (book / chapter / language badle) to picker sync karo
+  function sync() {
+    const n = cards().length;
+    if (!n) return;
+    $("bpCh").replaceChildren(...[...srcCh.options].map(o => opt(o.value, "Ch: " + o.value)));
+    $("bpCh").value = srcCh.value;
+    const old = Number($("bpV").value) || 1;
+    $("bpV").replaceChildren(...Array.from({ length: n }, (_, i) => opt(i + 1, "V: " + (i + 1))));
+    $("bpV").value = Math.min(old, n);
+    $("bpEnd").max = n;
+    $("bpMax").textContent = "Max v." + n;
+    show();
+  }
+  const reset = () => { ranged = false; $("bpV").value = 1; $("bpEnd").value = ""; };
+
+  function payload() {
+    const { start, end } = range();
+    const lines = cards().slice(start - 1, end).map((c, i) => {
+      const first = [...c.children].find(el => !el.classList.contains("ref-line"));
+      return first ? (start + i) + ". " + first.textContent.trim() : "";
+    }).filter(Boolean);
+    if (soura()) {
+      lines.length = 0;
+      document.querySelectorAll("#souraBibleBox .sub-box").forEach(c => {
+        const n = Number(c.querySelector(".ref-line span")?.textContent.split(":").pop());
+        const t = c.querySelector(".txt-h");
+        if (t && n >= start && n <= end) lines.push(n + ". " + t.textContent.trim());
+      });
+    }
+    return lines.length ? { label: label(), text: label() + "\n" + lines.join("\n") } : null;
+  }
+  function push(p) {
+    if (!p) return alert("Pehle verse load hone dein aur ek language tick karein.");
+    if (!window.danardiLive) return alert("Live Room abhi ready nahi hai.");
+    window.danardiLive.pushText(p.text, false);
+  }
+
+  function setMode(mode) {
+    const on = mode === "soura";
+    $("chkSr").checked = on;
+    $("chkSr").closest("label").parentElement.style.display = on ? "none" : "";
+    box.style.display = on ? "none" : "";
+    document.querySelectorAll(".bp-mode").forEach(b => b.classList.toggle("active", b.dataset.m === mode));
+    document.querySelector('.bp-t[data-t="all"]').textContent = "All (" + (on ? Object.keys(window.__souraBooks).length : 66) + ")";
+    const old = src.value;
+    fillBooks();
+    if (!src.options.length) return;
+    if ($("bpBook").value !== old) $("bpBook").onchange();
+    else window.renderBibleChapter();
+  }
+  document.querySelectorAll(".bp-mode").forEach(b => b.onclick = () => setMode(b.dataset.m));
+  $("chkSr").closest("label").style.display = "none";
+
+  document.querySelectorAll(".bp-t").forEach(btn => btn.onclick = () => {
+    test = btn.dataset.t;
+    document.querySelectorAll(".bp-t").forEach(b => b.classList.toggle("active", b === btn));
+    fillBooks();
+    $("bpBook").onchange();
+  });
+  $("bpBook").onchange = () => {
+    reset();
+    src.value = $("bpBook").value;
+    if (src.onchange) src.onchange();
+  };
+  $("bpCh").onchange = () => {
+    reset();
+    srcCh.value = $("bpCh").value;
+    window.renderBibleChapter();
+  };
+  $("bpV").onchange = $("bpEnd").oninput = () => { ranged = true; show(); };
+  $("bpPush").onclick = () => push(payload());
+  function btn(text, cls, css, fn) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.textContent = text;
+    b.style.cssText = css;
+    b.onclick = fn;
+    return b;
+  }
+  function renderList() {
+    const rows = queue.map((p, i) => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:8px";
+      const del = btn("✕", "bvp-btn-sec", "width:52px;flex:none;color:#b91c1c", () => { queue.splice(i, 1); renderList(); });
+      del.setAttribute("aria-label", p.label + " hatayein");
+      row.append(btn(p.label + "  •  Push", "bvp-btn-sec", "flex:1", () => push(p)), del);
+      return row;
+    });
+    $("bpList").replaceChildren(...rows);
+    $("bpClear").hidden = !queue.length;
+  }
+  $("bpAdd").onclick = () => {
+    const p = payload();
+    if (!p || queue.some(q => q.text === p.text)) return;
+    queue.push(p);
+    renderList();
+  };
+  $("bpClear").onclick = () => { queue.length = 0; renderList(); };
+
+  new MutationObserver(fillBooks).observe(src, { childList: true });
+  new MutationObserver(sync).observe(box, { childList: true });
+  fillBooks();
+})();
+</script>
+<style>#openPickerBtn{display:none!important}</style>
+<style>
+/* Live Room aur Bible: side ka extra gap hatao */
+@media (max-width:600px){
+  .container{padding-left:6px;padding-right:6px}
+  #tab-live > .info-card,#tab-bible > .info-card{padding-left:8px;padding-right:8px}
+  #speakerControls{padding-left:4px!important;padding-right:4px!important}
+  #tab-live .bvp-body,#tab-bible #bp{padding-left:6px!important;padding-right:6px!important}
+  #tab-bible #bp{padding-left:0!important;padding-right:0!important}
+  .bvp-row3 .bvp-select,.bvp-row3 .bvp-input{padding-left:8px;padding-right:4px;min-width:0}
+  .bvp-row3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 76px}
+}
+</style>
+  <script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const SR_KEY = "miQog14LnA88nQff-C_8qH212oqzI_ns";
+  const SR_DIRS = ["soura_enc/", "./soura_enc/", "Bible/soura_enc/"];
+  const SR_BOOKS = [
+    { file: "aparamangtan.enc", key: "aparamangtan", label: "Aparamangtan" },
+    { file: "rut.enc", key: "rut", label: "Rut" },
+    { file: "1samuel.enc", key: "1samuel", label: "1 Samuel" },
+    { file: "1birinda.enc", key: "1birinda", label: "1 Birinda" },
+    { file: "ayobo.enc", key: "ayobo", label: "Ayob" },
+    { file: "sanenken.enc", key: "sanenken", label: "Sanenken" },
+    { file: "edana.enc", key: "edana", label: "Edana" },
+    { file: "amos.enc", key: "amos", label: "Amos" },
+    { file: "obadiya.enc", key: "obadiya", label: "Obadiya" },
+    { file: "jahon.enc", key: "jahon", label: "Jahon" },
+    { file: "naum.enc", key: "naum", label: "Naum" },
+    { file: "habakkuk.enc", key: "habakkuk", label: "Habakkuk" },
+    { file: "aggai.enc", key: "aggai", label: "Aggai" },
+    { file: "mattiu.enc", key: "mattiu", label: "Mattiu" },
+    { file: "mark.enc", key: "mark", label: "Mark" },
+    { file: "anappai.enc", key: "anappai", label: "Anappai" },
+    { file: "romi.enc", key: "romi", label: "Romi" },
+    { file: "1korintia.enc", key: "1korintia", label: "1 Korintia" },
+    { file: "episi.enc", key: "episi", label: "Episi" },
+    { file: "pilippi.enc", key: "pilippi", label: "Pilippi" },
+    { file: "kolossi.enc", key: "kolossi", label: "Kolossi" },
+    { file: "1tessalonikia.enc", key: "1tessalonikia", label: "1 Tessalonikia" },
+    { file: "1timoti.enc", key: "1timoti", label: "1 Timoti" },
+    { file: "2timoti.enc", key: "2timoti", label: "2 Timoti" },
+    { file: "titas.enc", key: "titas", label: "Titas" },
+    { file: "pilemon.enc", key: "pilemon", label: "Pilemon" },
+    { file: "jakuba.enc", key: "jakuba", label: "Jakuba" },
+    { file: "1pitor.enc", key: "1pitor", label: "1 Pitor" },
+    { file: "2jon.enc", key: "2jon", label: "2 Jon" },
+    { file: "3jon.enc", key: "3jon", label: "3 Jon" }
+  ];
+
+  const encCache = new Map();
+  let curBook = null;
+
+  async function sha256(bytes) {
+    const d = await crypto.subtle.digest("SHA-256", bytes);
+    return new Uint8Array(d);
+  }
+
+  async function decryptSbenc1(rawText) {
+    const s = String(rawText || "").trim();
+    if (!s.startsWith("SBENC1:")) throw new Error("Bad header");
+    const blob = Uint8Array.from(atob(s.slice(7)), c => c.charCodeAt(0));
+    const iv = blob.slice(0, 16);
+    const ct = blob.slice(16);
+    const key = await sha256(new TextEncoder().encode(SR_KEY));
+    const plain = new Uint8Array(ct.length);
+
+    if (typeof window.__bibleXor === "function") {
+      window.__bibleXor(key, iv, ct, plain);
+    } else {
+      let pos = 0, counter = 0;
+      while (pos < ct.length) {
+        const c = new Uint8Array(4);
+        new DataView(c.buffer).setUint32(0, counter);
+        const inp = new Uint8Array(52);
+        inp.set(key, 0); inp.set(iv, 32); inp.set(c, 48);
+        const ks = await sha256(inp);
+        for (let i = 0; i < 32 && pos < ct.length; i++, pos++) plain[pos] = ct[pos] ^ ks[i];
+        counter++;
+      }
+    }
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  async function fetchEncBook(meta) {
+    if (encCache.has(meta.key)) return encCache.get(meta.key);
+    for (const dir of SR_DIRS) {
+      const url = dir + meta.file;
+      try {
+        const res = window.__bibleGet ? await window.__bibleGet(url) : await fetch(url, { cache: "no-store" });
+        if (!res || !res.ok) continue;
+        const data = await decryptSbenc1(await res.text());
+        window.BOOKS_DATA = window.BOOKS_DATA || {};
+        window.BOOKS_DATA[meta.key] = data;
+        encCache.set(meta.key, data);
+        return data;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function renderCh() {
+    const box = $("srVersesBox");
+    if (!box || !curBook) return;
+    const chNum = Number($("srChSel")?.value || 1);
+    const chs = Array.isArray(curBook.chapters) ? curBook.chapters : [];
+    const ch = chs.find(c => Number(c.num) === chNum) || chs[0];
+    if (!ch) return (box.innerHTML = `<div class="sub-box">Chapter nahi mila.</div>`);
+
+    const cards = [];
+    (ch.sections || []).forEach(sec => {
+      if (sec.heading) cards.push(`<div style="font-size:.85rem;font-weight:800;color:#6d28d9;">${esc(sec.heading)}</div>`);
+      (sec.verses || []).forEach(v => {
+        const ref = `${curBook.name || "Soura"} ${ch.num}:${v.n}`;
+        const pushTxt = `${ref}\n${v.t || ""}`;
+        cards.push(`<div class="sub-box" style="margin-top:0;border-left:4px solid #7c3aed;">
+          <div class="ref-line"><span>${esc(ref)}</span><button type="button" class="btn-push-live" data-sr-push="${encodeURIComponent(pushTxt)}">Push Live</button></div>
+          <div class="txt-h">${esc(v.t || "")}</div>
+          ${v.r ? `<div class="txt-th">Ref: ${esc(v.r)}</div>` : ""}
+        </div>`);
+      });
+    });
+    box.innerHTML = cards.join("") || `<div class="sub-box">Verses khali hain.</div>`;
+    box.querySelectorAll("[data-sr-push]").forEach(btn => {
+      btn.onclick = async () => {
+        const txt = decodeURIComponent(btn.dataset.srPush || "");
+        if (window.danardiLive && typeof window.danardiLive.pushText === "function") {
+          await window.danardiLive.pushText(txt);
+          btn.textContent = "Pushed ✓";
+          setTimeout(() => { btn.textContent = "Push Live"; }, 1200);
+        }
+      };
+    });
+  }
+
+  async function openBook(idx) {
+    const meta = SR_BOOKS[idx] || SR_BOOKS[0];
+    if ($("srMetaBar")) $("srMetaBar").textContent = `${meta.label} decrypt ho rahi hai...`;
+    $("srVersesBox").innerHTML = `<div class="sub-box">Decrypting ${esc(meta.file)}...</div>`;
+
+    const data = await fetchEncBook(meta);
+    curBook = data;
+    if (!data) {
+      if ($("srMetaBar")) $("srMetaBar").textContent = "ENC load error";
+      $("srVersesBox").innerHTML = `<div class="sub-box" style="border-left:4px solid #dc2626;"><b>${esc(meta.file)}</b> load/decrypt nahi hua. Check karein <b>soura_enc/</b> folder aur key.</div>`;
+      return;
+    }
+    const chs = Array.isArray(data.chapters) ? data.chapters : [];
+    if ($("srChSel")) $("srChSel").innerHTML = chs.map(c => `<option value="${esc(c.num)}">Ch ${esc(c.num)}</option>`).join("");
+    if ($("srMetaBar")) $("srMetaBar").textContent = `${data.name || meta.label}${data.subtitle ? " — " + data.subtitle : ""}`;
+    renderCh();
+  }
+
+  const prevSwitch = window.switchTab;
+  window.switchTab = function (tabName, btn) {
+    if (prevSwitch) prevSwitch(tabName, btn);
+    if (tabName === "soura-bible") {
+      const sel = $("srBookSel");
+      if (sel && !sel.options.length) {
+        sel.innerHTML = SR_BOOKS.map((b, i) => `<option value="${i}">${esc(b.label)}</option>`).join("");
+        sel.onchange = () => openBook(Number(sel.value));
+        if ($("srChSel")) $("srChSel").onchange = renderCh;
+      }
+      openBook(Number(sel?.value || 0));
     }
   };
 })();

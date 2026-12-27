@@ -1240,6 +1240,7 @@
     <button class="tab-btn" id="tabBtnLive" onclick="switchTab('live', this)">Live Room</button>
     <button class="tab-btn" id="tabBtnCover" onclick="switchTab('cover', this)">Cover</button>
         <button class="tab-btn" id="tabBtnBible" onclick="switchTab('bible', this)">Bible</button>
+      <button class="tab-btn" id="tabBtnSoura" onclick="switchTab('soura-bible', this)">Soura Bible</button>
   </nav>
 </header>
 
@@ -1449,10 +1450,6 @@
     <div class="info-card" style="border-left:5px solid #047857;">
       <div class="sec-title" style="background:linear-gradient(135deg,#0f172a,#047857);">MULTI-LANG BIBLE (OD / EN / HI)</div>
       <div id="bp" style="display:grid;gap:10px;margin-bottom:12px;">
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="bvp-pill bp-mode active" data-m="main">Odia / English / Hindi</button>
-          <button type="button" class="bvp-pill bp-mode" data-m="soura">Soura Bible</button>
-        </div>
         <div class="bvp-pills">
           <button type="button" class="bvp-pill bp-t active" data-t="all">All (66)</button>
           <button type="button" class="bvp-pill bp-t" data-t="ot">Old Test.</button>
@@ -1479,6 +1476,17 @@
         <label><input type="checkbox" id="chkSr" onchange="renderBibleChapter()"> Soura</label>
       </div>
       <div id="bibleVersesBox" style="display:grid;gap:8px;">Index load ho raha hai...</div>
+    </div>
+  </section>
+  <section id="tab-soura-bible" class="tab-view">
+    <div class="info-card" style="border-left:5px solid #7c3aed;">
+      <div class="sec-title" style="background:linear-gradient(135deg,#2e1065,#7c3aed);">SOURA BIBLE</div>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:10px;">
+        <select id="srBookSel" class="bvp-select" aria-label="Soura book"></select>
+        <select id="srChSel" class="bvp-select" aria-label="Soura chapter"></select>
+      </div>
+      <div id="srMetaBar" style="font-weight:800;color:#6d28d9;margin-bottom:8px;"></div>
+      <div id="srVersesBox" style="display:grid;gap:8px;"></div>
     </div>
   </section>
 
@@ -5440,7 +5448,12 @@ async function getDerivedKeysCached(passphrase, salt) {
     for (const dir of SR_DIRS) {
       const url = dir + meta.file;
       try {
-        const res = window.__bibleGet ? await window.__bibleGet(url) : await fetch(url, { cache: "no-store" });
+        let res = await fetch(url, { cache: "no-store" }).catch(() => null);
+        try {
+          const cache = await caches.open("danardi-soura-v1");
+          if (res && res.ok) await cache.put(url, res.clone());
+          else res = await cache.match(url);
+        } catch (e) {}
         if (!res || !res.ok) continue;
         const data = await decryptSbenc1(await res.text());
         window.BOOKS_DATA = window.BOOKS_DATA || {};

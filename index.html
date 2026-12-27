@@ -1192,7 +1192,6 @@
     <button class="tab-btn" id="tabBtnCover" onclick="switchTab('cover', this)">Cover</button>
         <button class="tab-btn" id="tabBtnBible" onclick="switchTab('bible', this)">Bible</button>
   </nav>
-  </nav>
 </header>
 
 <div class="month-bar-wrap" id="monthBarWrap">
@@ -4858,6 +4857,134 @@ const FIREBASE_CONFIG = {
       }
     };
   }
+})();
+</script>
+  <script>
+(function () {
+  const ENC_BASE = "https://asayadev.github.io/danardi-ol-2027/bible_i18n_enc/";
+  const ENC_KEY = "miQog14LnA88nQff-C_8qH212oqzI_ns";
+  const ramCache = new Map();
+  let bibleIndex = [];
+  let currentBook = null;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  async function sha256Bytes(bytes) {
+    return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  }
+  async function pbkdf2Sha256_64(passphrase, salt, iterations = 150000) {
+    const enc = new TextEncoder();
+    const keyMat = await crypto.subtle.importKey("raw", enc.encode(passphrase), { name: "PBKDF2" }, false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, keyMat, 512);
+    const dk = new Uint8Array(bits);
+    return { encKey: dk.slice(0, 32), macKey: dk.slice(32, 64) };
+  }
+  async function hmacSha256(macKey, msg) {
+    const k = await crypto.subtle.importKey("raw", macKey, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    return new Uint8Array(await crypto.subtle.sign("HMAC", k, msg));
+  }
+  function concatBytes(...arrs) {
+    const out = new Uint8Array(arrs.reduce((s, a) => s + a.length, 0));
+    let off = 0;
+    for (const a of arrs) { out.set(a, off); off += a.length; }
+    return out;
+  }
+
+  async function decryptBibleEnc(b64Text, passphrase) {
+    const bin = atob(b64Text.trim());
+    const pkt = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) pkt[i] = bin.charCodeAt(i);
+    if (new TextDecoder().decode(pkt.slice(0, 6)) !== "SBENC1") throw new Error("Invalid ENC header");
+    const salt = pkt.slice(6, 22), iv = pkt.slice(22, 38);
+    const tag = pkt.slice(pkt.length - 32), ct = pkt.slice(38, pkt.length - 32);
+    const { encKey, macKey } = await pbkdf2Sha256_64(passphrase, salt, 150000);
+    const expected = await hmacSha256(macKey, concatBytes(pkt.slice(0, 38), ct));
+    let diff = 0;
+    for (let i = 0; i < 32; i++) diff |= tag[i] ^ expected[i];
+    if (diff !== 0) throw new Error("HMAC mismatch / wrong key");
+
+    const plain = new Uint8Array(ct.length);
+    let counter = 0, pos = 0;
+    while (pos < ct.length) {
+      const ctr = new Uint8Array(4);
+      new DataView(ctr.buffer).setUint32(0, counter++, false);
+      const block = await sha256Bytes(concatBytes(encKey, iv, ctr));
+      for (let i = 0; i < block.length && pos < ct.length; i++, pos++) plain[pos] = ct[pos] ^ block[i];
+    }
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  async function fetchEnc(fileName) {
+    const encName = String(fileName).replace(/\.json$/i, ".enc");
+    if (ramCache.has(encName)) return ramCache.get(encName);
+    const res = await fetch(ENC_BASE + encName, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status + " (" + encName + ")");
+    const data = await decryptBibleEnc(await res.text(), ENC_KEY);
+    ramCache.set(encName, data);
+    return data;
+  }
+
+  async function loadBibleBook(indexPos) {
+    const meta = bibleIndex[indexPos];
+    if (!meta) return;
+    if ($("bibleVersesBox")) $("bibleVersesBox").textContent = "Book decrypt ho rahi hai...";
+    currentBook = await fetchEnc(meta.file);
+    const chKeys = Object.keys(currentBook.chapters || {}).sort((a, b) => Number(a) - Number(b));
+    const chSel = $("bibleChSel");
+    if (chSel) {
+      chSel.innerHTML = chKeys.map(k => `<option value="${esc(k)}">Ch ${esc(k)}</option>`).join("");
+      chSel.onchange = () => window.renderBibleChapter();
+    }
+    window.renderBibleChapter();
+  }
+
+  window.renderBibleChapter = function () {
+    const box = $("bibleVersesBox");
+    if (!box || !currentBook) return;
+    const ch = $("bibleChSel")?.value || "1";
+    const verses = currentBook.chapters?.[ch] || [];
+    const showOd = $("chkOd")?.checked ?? true;
+    const showEn = $("chkEn")?.checked ?? true;
+    const showHi = $("chkHi")?.checked ?? false;
+    const q = ($("bibleSearchInput")?.value || "").trim().toLowerCase();
+    const bookName = currentBook.book || "";
+
+    const rows = !q ? verses : verses.filter(v =>
+      `${bookName} ${ch}:${v.v} ${v.od || ""} ${v.en || ""} ${v.hi || ""}`.toLowerCase().includes(q)
+    );
+    box.innerHTML = rows.map(v => `
+      <div class="sub-box" style="margin-top:0;">
+        <div class="ref-line"><span>${esc(bookName)} ${esc(ch)}:${esc(v.v)}</span></div>
+        ${showOd && v.od ? `<div class="txt-pr">${esc(v.od)}</div>` : ""}
+        ${showEn && v.en ? `<div class="txt-h">${esc(v.en)}</div>` : ""}
+        ${showHi && v.hi ? `<div class="txt-th">${esc(v.hi)}</div>` : ""}
+      </div>
+    `).join("") || `<div style="color:#64748b;">Koi verse nahi mila.</div>`;
+  };
+
+  async function initBibleEnc() {
+    if (bibleIndex.length) return;
+    bibleIndex = await fetchEnc("index.json");
+    const bookSel = $("bibleBookSel");
+    if (bookSel) {
+      bookSel.innerHTML = bibleIndex.map((b, i) =>
+        `<option value="${i}">${esc(b.book)} (${esc(b.chapters)} ch)</option>`
+      ).join("");
+      bookSel.onchange = () => loadBibleBook(Number(bookSel.value));
+    }
+    await loadBibleBook(0);
+  }
+
+  const prevSwitch = window.switchTab;
+  window.switchTab = function (tabName, btn) {
+    if (prevSwitch) prevSwitch(tabName, btn);
+    if (tabName === "bible") {
+      initBibleEnc().catch(err => {
+        if ($("bibleVersesBox")) $("bibleVersesBox").textContent = "ENC error: " + (err?.message || err);
+      });
+    }
+  };
 })();
 </script>
 </body>

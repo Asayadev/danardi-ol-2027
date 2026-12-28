@@ -1481,9 +1481,23 @@
   <section id="tab-soura-bible" class="tab-view">
     <div class="info-card" style="border-left:5px solid #7c3aed;">
       <div class="sec-title" style="background:linear-gradient(135deg,#2e1065,#7c3aed);">SOURA BIBLE</div>
-      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:10px;">
+      <div style="display:grid;gap:10px;margin-bottom:12px;">
+        <div class="bvp-pills">
+          <button type="button" class="bvp-pill sr-t active" data-t="all">All</button>
+          <button type="button" class="bvp-pill sr-t" data-t="ot">Old Test.</button>
+          <button type="button" class="bvp-pill sr-t" data-t="nt">New Test.</button>
+        </div>
         <select id="srBookSel" class="bvp-select" aria-label="Soura book"></select>
-        <select id="srChSel" class="bvp-select" aria-label="Soura chapter"></select>
+        <div class="bvp-row3">
+          <select id="srChSel" class="bvp-select" aria-label="Soura chapter"></select>
+          <select id="srV" class="bvp-select" aria-label="Soura verse"></select>
+          <input id="srEnd" class="bvp-input" type="number" min="1" placeholder="Tak" aria-label="Soura aakhri verse">
+        </div>
+        <div class="bvp-preview"><span id="srRef">...</span><span id="srMax" style="color:#64748b;font-size:.85rem;"></span></div>
+        <button type="button" id="srAdd" class="bvp-btn-sec">+ List me jodein</button>
+        <button type="button" id="srPush" class="bvp-btn-push">📡 Push Verse to Live</button>
+        <button type="button" id="srClear" class="bvp-btn-sec" style="color:#b91c1c" hidden>Clear all</button>
+        <div id="srList" style="display:grid;gap:6px;max-height:130px;overflow-y:auto;"></div>
       </div>
       <div id="srMetaBar" style="font-weight:800;color:#6d28d9;margin-bottom:8px;"></div>
       <div id="srVersesBox" style="display:grid;gap:8px;"></div>
@@ -4185,6 +4199,7 @@ const FIREBASE_CONFIG = {
         <option value="od">Live me: Odia</option>
         <option value="en">Live me: English</option>
         <option value="hi">Live me: Hindi</option>
+        <option value="soura">Live me: Soura</option>
       </select>
       <div class="bvp-preview"><span></span><span style="color:#64748b;font-size:.85rem"></span></div>
       <div style="white-space:pre-wrap;font-size:.86rem;font-weight:700"></div>
@@ -4236,7 +4251,19 @@ const FIREBASE_CONFIG = {
   // "list" me reference ke saath book/chapter/verse bhi rakho, taaki push par text aa sake
   const picks = new Map();
   const current = () => ({ ref: ref(), book: Number(book.value), ch: chap.value, from: Number(verse.value), to: end() });
+  const SR_AT = {0:"aparamangtan",7:"rut",8:"1samuel",12:"1birinda",17:"ayobo",18:"sanenken",24:"edana",29:"amos",30:"obadiya",31:"jahon",33:"naum",34:"habakkuk",36:"aggai",39:"mattiu",40:"mark",43:"anappai",44:"romi",45:"1korintia",48:"episi",49:"pilippi",50:"kolossi",51:"1tessalonikia",53:"1timoti",54:"2timoti",55:"titas",56:"pilemon",58:"jakuba",59:"1pitor",62:"2jon",63:"3jon"};
+  async function souraText(p) {
+    const meta = window.__sr.books.find(b => b.key.toLowerCase() === SR_AT[p.book]);
+    const data = meta && await window.__sr.fetch(meta);
+    const ch = data && data.chapters.find(c => Number(c.num) === Number(p.ch));
+    const lines = (ch ? ch.sections.flatMap(x => x.verses) : [])
+      .filter(v => Number(v.n) >= p.from && Number(v.n) <= p.to)
+      .map(v => v.n + ". " + v.t);
+    if (!lines.length) throw new Error("Soura text nahi mila");
+    return p.ref + "\n" + lines.join("\n");
+  }
   async function withText(p) {
+    if (lang.value === "soura") return souraText(p);
     const index = await window.__fetchBibleEnc("index.json");
     const data = await window.__fetchBibleEnc(index[p.book].file);
     const lines = data.chapters[p.ch]
@@ -4262,7 +4289,7 @@ const FIREBASE_CONFIG = {
         await window.danardiLive.pushText(text, false);
       }
       list = []; showList();
-      if (missed) alert("Verse ka text load nahi hua, sirf reference bheja gaya. Internet check karein.");
+      if (missed) alert("Verse ka text nahi mila (file ya internet check karein), sirf reference bheja gaya.");
     } finally {
       push.disabled = false;
       push.textContent = "📡 Push Verse to Live";
@@ -5443,6 +5470,8 @@ async function getDerivedKeysCached(passphrase, salt) {
     return JSON.parse(new TextDecoder().decode(plain));
   }
 
+  window.__sr = { books: SR_BOOKS, fetch: meta => fetchEncBook(meta) };
+
   async function fetchEncBook(meta) {
     if (encCache.has(meta.key)) return encCache.get(meta.key);
     for (const dir of SR_DIRS) {
@@ -5530,6 +5559,137 @@ async function getDerivedKeysCached(passphrase, salt) {
       openBook(Number(sel?.value || 0));
     }
   };
+})();
+</script>
+<script>
+/* Soura Bible tab ka Verse Picker */
+(function () {
+  const $ = id => document.getElementById(id);
+  const box = $("srVersesBox"), bookSel = $("srBookSel"), chSel = $("srChSel");
+  let ranged = false;
+  const queue = [];
+  const cards = () => [...box.querySelectorAll(".sub-box")].filter(c => c.querySelector(".txt-h"));
+  const num = c => Number(c.querySelector(".ref-line span").textContent.split(":").pop());
+
+  function selection() {
+    const list = cards();
+    const start = Number($("srV").value) || (list[0] ? num(list[0]) : 1);
+    const end = Math.max(start, Number($("srEnd").value) || start);
+    return { start, end, rows: list.filter(c => num(c) >= start && num(c) <= end) };
+  }
+  function label(rows) {
+    if (!rows.length) return "";
+    const first = rows[0].querySelector(".ref-line span").textContent;
+    return rows.length > 1 ? first + "-" + num(rows[rows.length - 1]) : first;
+  }
+  function show() {
+    const { rows } = selection();
+    cards().forEach(c => c.style.display = !ranged || rows.includes(c) ? "" : "none");
+    $("srRef").textContent = label(rows) || "Is range me verse nahi hai";
+  }
+  function sync() {
+    const list = cards();
+    ranged = false;
+    $("srEnd").value = "";
+    $("srV").replaceChildren(...list.map(c => new Option("V: " + num(c), num(c))));
+    const max = list.length ? Math.max(...list.map(num)) : 0;
+    $("srEnd").max = max;
+    $("srMax").textContent = max ? "Max v." + max : "";
+    if (list.length) show(); else $("srRef").textContent = "...";
+  }
+  function payload() {
+    const { rows } = selection();
+    if (!rows.length) return null;
+    const lines = rows.map(c => num(c) + ". " + c.querySelector(".txt-h").textContent.trim());
+    return { label: label(rows), text: label(rows) + "\n" + lines.join("\n") };
+  }
+  function push(p) {
+    if (!p) return alert("Pehle verse load hone dein.");
+    if (!window.danardiLive) return alert("Live Room abhi ready nahi hai.");
+    window.danardiLive.pushText(p.text, false);
+  }
+  function btn(text, css, fn) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "bvp-btn-sec"; b.textContent = text; b.style.cssText = css; b.onclick = fn;
+    return b;
+  }
+  function renderList() {
+    $("srList").replaceChildren(...queue.map((p, i) => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:8px";
+      row.append(btn(p.label + "  •  Push", "flex:1", () => push(p)),
+        btn("✕", "width:52px;flex:none;color:#b91c1c", () => { queue.splice(i, 1); renderList(); }));
+      return row;
+    }));
+    $("srClear").hidden = !queue.length;
+  }
+
+  $("srV").onchange = $("srEnd").oninput = () => { ranged = true; show(); };
+  $("srPush").onclick = () => push(payload());
+  $("srAdd").onclick = () => {
+    const p = payload();
+    if (p && !queue.some(q => q.text === p.text)) { queue.push(p); renderList(); }
+  };
+  $("srClear").onclick = () => { queue.length = 0; renderList(); };
+
+  document.querySelectorAll(".sr-t").forEach(pill => pill.onclick = () => {
+    document.querySelectorAll(".sr-t").forEach(x => x.classList.toggle("active", x === pill));
+    const t = pill.dataset.t;
+    // List me Mattiu se pehle wali books Old Testament hain
+    const nt = window.__sr.books.findIndex(y => y.key.toLowerCase() === "mattiu");
+    bookSel.replaceChildren(...window.__sr.books.map((b, i) => ({ b, i }))
+      .filter(x => t === "all" || (t === "ot" ? x.i < nt : x.i >= nt))
+      .map(x => new Option(x.b.label, x.i)));
+    if (bookSel.onchange) bookSel.onchange();
+  });
+
+  new MutationObserver(sync).observe(box, { childList: true });
+})();
+</script>
+<script>
+/* Live Room: "LIVE CHURCH ROOM" aur "Bible Verse Picker" tap karne par khulen / band hon */
+(function () {
+  const style = document.createElement("style");
+  style.textContent = ".lr-toggle{cursor:pointer;display:flex!important;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box}.lr-closed{display:none!important}";
+  document.head.appendChild(style);
+
+  function collapsible(head, parts, key, startOpen) {
+    if (!head) return;
+    let open = startOpen;
+    try { const v = localStorage.getItem(key); if (v !== null) open = v === "1"; } catch (e) {}
+    const arrow = document.createElement("span");
+    head.append(arrow);
+    head.classList.add("lr-toggle");
+    head.setAttribute("role", "button");
+    head.tabIndex = 0;
+    const apply = () => {
+      parts().forEach(el => el.classList.toggle("lr-closed", !open));
+      const mark = open ? "▲" : "▼";
+      if (arrow.textContent !== mark) arrow.textContent = mark;   // bina badlaav ke likhne par observer loop banta hai
+      head.setAttribute("aria-expanded", open);
+    };
+    head.onclick = () => {
+      open = !open;
+      try { localStorage.setItem(key, open ? "1" : "0"); } catch (e) {}
+      apply();
+    };
+    head.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); head.click(); } };
+    apply();
+    return apply;
+  }
+
+  const title = document.querySelector("#tab-live .sec-title");
+  const card = title && title.parentElement;
+  // Title ke neeche ka login / room wala hissa; speaker controls aur verses khule rehte hain,
+  // aur band hone par bhi connection status dikhta rahe
+  const roomParts = () => [...card.children]
+    .filter(el => el !== title && el.id !== "speakerControls" && el.id !== "liveStageBox")
+    .flatMap(el => el.querySelector("#liveStatusBar") ? [...el.children].filter(c => c.id !== "liveStatusBar") : [el]);
+  const applyRoom = collapsible(title, roomParts, "dl_room_open", true);
+  if (card) new MutationObserver(applyRoom).observe(card, { childList: true, subtree: true });
+
+  const head = document.querySelector("#speakerControls .bvp-head");
+  collapsible(head, () => [head.nextElementSibling], "dl_picker_open", false);
 })();
 </script>
 </body>

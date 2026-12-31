@@ -1480,7 +1480,7 @@
   </section>
   <section id="tab-soura-bible" class="tab-view">
     <div class="info-card" style="border-left:5px solid #7c3aed;">
-      <div class="sec-title" style="background:linear-gradient(135deg,#2e1065,#7c3aed);">SOURA BIBLE</div>
+      <div class="sec-title" style="background:linear-gradient(135deg,#2e1065,#7c3aed);">SOURA BIBLE (66 BOOKS)</div>
       <div style="display:grid;gap:10px;margin-bottom:12px;">
         <div class="bvp-pills">
           <button type="button" class="bvp-pill sr-t active" data-t="all">All</button>
@@ -3351,10 +3351,9 @@ const FIREBASE_CONFIG = {
     <div style="display:flex;gap:6px;flex-wrap:wrap;">
       <select id="liveAreaSelect" style="${inputCss}flex:1;min-width:120px;padding:7px 8px;font-size:.84rem;">
         <option value="ALL" selected>All Areas</option>
-        <option value="paralakhemundi">Paralakhemundi</option>
+        <option value="muri">Muri</option>
         <option value="nuagada">Nuagada</option>
         <option value="serango">Serango</option>
-        <option value="berhampur">Berhampur</option>
         <option value="other">Other</option>
       </select>
       <select id="liveRadiusSelect" style="${inputCss}width:90px;padding:7px 6px;font-size:.84rem;">
@@ -5403,37 +5402,76 @@ async function getDerivedKeysCached(passphrase, salt) {
   const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const SR_KEY = "miQog14LnA88nQff-C_8qH212oqzI_ns";
   const SR_DIRS = ["soura_enc/", "./soura_enc/", "Bible/soura_enc/"];
-  const SR_BOOKS = [
+    const SR_BOOKS = [
+    // --- OLD TESTAMENT (39 Books) ---
     { file: "aparamangtan.enc", key: "aparamangtan", label: "Aparamangtan" },
+    { file: "hanagod.enc", key: "hanagod", label: "Hanagod" },
+    { file: "lebimanji.enc", key: "lebimanji", label: "Lebimanji" },
+    { file: "danisam.enc", key: "danisam", label: "Danisam" },
+    { file: "bagujuanaber.enc", key: "bagujuanaber", label: "Bagujuanaber" },
+    { file: "josua.enc", key: "josua", label: "Josua" },
+    { file: "bitsara.enc", key: "bitsara", label: "Bitsara" },
     { file: "rut.enc", key: "rut", label: "Rut" },
     { file: "1samuel.enc", key: "1samuel", label: "1 Samuel" },
+    { file: "2samuel.enc", key: "2samuel", label: "2 Samuel" },
+    { file: "1raja.enc", key: "1raja", label: "1 Raja" },
+    { file: "2raja.enc", key: "2raja", label: "2 Raja" },
     { file: "1birinda.enc", key: "1birinda", label: "1 Birinda" },
+    { file: "2birinda.enc", key: "2birinda", label: "2 Birinda" },
+    { file: "ejra.enc", key: "ejra", label: "Ejra" },
+    { file: "neemiya.enc", key: "neemiya", label: "Neemiya" },
+    { file: "ester.enc", key: "ester", label: "Ester" },
     { file: "ayobo.enc", key: "ayobo", label: "Ayob" },
     { file: "sanenken.enc", key: "sanenken", label: "Sanenken" },
-    { file: "edana.enc", key: "edana", label: "Edana" },
+    { file: "bangsahanang.enc", key: "bangsahanang", label: "Bangsa Hanang" },
+    { file: "hanangber.enc", key: "hanangber", label: "Hanangber" },
+    { file: "solomonakaninkin.enc", key: "solomonakaninkin", label: "Solomon a Kaninkin" },
+    { file: "jisaiya.enc", key: "jisaiya", label: "Jisaiya" },
+    { file: "jirimiya.enc", key: "jirimiya", label: "Jirimiya" },
+    { file: "kanudiken.enc", key: "kanudiken", label: "Kanudiken" },
+    { file: "ejekiel.enc", key: "ejekiel", label: "Ejekiel" },
+    { file: "daniel.enc", key: "daniel", label: "Daniel" },
+    { file: "osea.enc", key: "osea", label: "Osea" },
+    { file: "joel.enc", key: "joel", label: "Joel" },
     { file: "amos.enc", key: "amos", label: "Amos" },
     { file: "obadiya.enc", key: "obadiya", label: "Obadiya" },
     { file: "jahon.enc", key: "jahon", label: "Jahon" },
+    { file: "mika.enc", key: "mika", label: "Mika" },
     { file: "naum.enc", key: "naum", label: "Naum" },
     { file: "habakkuk.enc", key: "habakkuk", label: "Habakkuk" },
+    { file: "seponiya.enc", key: "seponiya", label: "Seponiya" },
     { file: "aggai.enc", key: "aggai", label: "Aggai" },
+    { file: "jekariya.enc", key: "jekariya", label: "Jekariya" },
+    { file: "malaki.enc", key: "malaki", label: "Malaki" },
+
+    // --- NEW TESTAMENT (27 Books) ---
     { file: "mattiu.enc", key: "mattiu", label: "Mattiu" },
     { file: "mark.enc", key: "mark", label: "Mark" },
+    { file: "luko.enc", key: "luko", label: "Luko" },
+    { file: "jon.enc", key: "jon", label: "Jon" },
     { file: "anappai.enc", key: "anappai", label: "Anappai" },
     { file: "romi.enc", key: "romi", label: "Romi" },
     { file: "1korintia.enc", key: "1korintia", label: "1 Korintia" },
+    { file: "2korintia.enc", key: "2korintia", label: "2 Korintia" },
+    { file: "galati.enc", key: "galati", label: "Galati" },
     { file: "episi.enc", key: "episi", label: "Episi" },
     { file: "pilippi.enc", key: "pilippi", label: "Pilippi" },
     { file: "kolossi.enc", key: "kolossi", label: "Kolossi" },
     { file: "1tessalonikia.enc", key: "1tessalonikia", label: "1 Tessalonikia" },
+    { file: "2tessalonikia.enc", key: "2tessalonikia", label: "2 Tessalonikia" },
     { file: "1timoti.enc", key: "1timoti", label: "1 Timoti" },
     { file: "2timoti.enc", key: "2timoti", label: "2 Timoti" },
     { file: "titas.enc", key: "titas", label: "Titas" },
     { file: "pilemon.enc", key: "pilemon", label: "Pilemon" },
+    { file: "ebri.enc", key: "ebri", label: "Ebri" },
     { file: "jakuba.enc", key: "jakuba", label: "Jakuba" },
     { file: "1pitor.enc", key: "1pitor", label: "1 Pitor" },
+    { file: "2pitor.enc", key: "2pitor", label: "2 Pitor" },
+    { file: "1jon.enc", key: "1jon", label: "1 Jon" },
     { file: "2jon.enc", key: "2jon", label: "2 Jon" },
-    { file: "3jon.enc", key: "3jon", label: "3 Jon" }
+    { file: "3jon.enc", key: "3jon", label: "3 Jon" },
+    { file: "juda.enc", key: "juda", label: "Juda" },
+    { file: "anabpungge.enc", key: "anabpungge", label: "Anabpungge" }
   ];
 
   const encCache = new Map();
@@ -5535,9 +5573,9 @@ async function getDerivedKeysCached(passphrase, salt) {
 
     const data = await fetchEncBook(meta);
     curBook = data;
-    if (!data) {
-      if ($("srMetaBar")) $("srMetaBar").textContent = "ENC load error";
-      $("srVersesBox").innerHTML = `<div class="sub-box" style="border-left:4px solid #dc2626;"><b>${esc(meta.file)}</b> load/decrypt nahi hua. Check karein <b>soura_enc/</b> folder aur key.</div>`;
+        if (!data) {
+      if ($("srMetaBar")) $("srMetaBar").textContent = `${meta.label} — Coming Soon`;
+      $("srVersesBox").innerHTML = `<div class="sub-box" style="border-left:4px solid #7c3aed;"><b>${esc(meta.label)}</b> (<code>${esc(meta.file)}</code>) abhi <b>soura_enc/</b> folder me add ho rahi hai.</div>`;
       return;
     }
     const chs = Array.isArray(data.chapters) ? data.chapters : [];
